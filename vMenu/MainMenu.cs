@@ -28,7 +28,7 @@ namespace vMenuClient
         public static bool ConfigOptionsSetupComplete = false;
         public static bool AddonsSetupComplete = false;
 
-        public static string MenuToggleKey { get; private set; } = "M"; // M by default
+        public static string MenuToggleKey { get; private set; } = "F1"; // F1 by default
         public static string NoClipKey { get; private set; } = "F2"; // F2 by default 
         public static Menu Menu { get; private set; }
         public static Menu PlayerSubmenu { get; private set; }
@@ -163,9 +163,11 @@ namespace vMenuClient
             }
             else
             {
-                MenuToggleKey = "M";
+                MenuToggleKey = "F1";
             }
-            MenuController.MenuToggleKey = (Control)(-1); // disables the menu toggle key
+            // MenuAPI polls this control every frame and can't be told not to. Use a valid control with no default binding:
+            // an invalid one (-1) can be read as control 0 (NextCamera), which opened the menu with the camera key.
+            MenuController.MenuToggleKey = Control.VehicleSpecial;
             RegisterKeyMapping($"vMenu:{KeyMappingID}:NoClip", "vMenu NoClip Toggle Button", "keyboard", NoClipKey);
             RegisterKeyMapping($"vMenu:{KeyMappingID}:MenuToggle", "vMenu Toggle Button", "keyboard", MenuToggleKey);
             RegisterKeyMapping($"vMenu:{KeyMappingID}:MenuToggle", "vMenu Toggle Button Controller", "pad_digitalbuttonany", "start_index");

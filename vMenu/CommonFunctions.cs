@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Text;
-using System.Text.RegularExpressions;
 
 using CitizenFX.Core;
 
@@ -2076,8 +2075,6 @@ namespace vMenuClient
         #endregion
 
         #region ToProperString()
-        private static readonly Regex MultiSpaceRegex = new Regex("  +", RegexOptions.Compiled);
-
         /// <summary>
         /// Converts a PascalCaseString to a Propper Case String.
         /// </summary>
@@ -2107,7 +2104,13 @@ namespace vMenuClient
                     sb.Append(c);
                 }
             }
-            return MultiSpaceRegex.Replace(sb.ToString(), " ");
+            // No Regex here: FiveM's client sandbox rejects RegexRunner (MethodAccessException).
+            var outputString = sb.ToString();
+            while (outputString.IndexOf("  ") != -1)
+            {
+                outputString = outputString.Replace("  ", " ");
+            }
+            return outputString;
         }
         #endregion
 
