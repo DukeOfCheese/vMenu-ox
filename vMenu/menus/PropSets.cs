@@ -55,7 +55,8 @@ namespace vMenuClient.menus
 
         private sealed class PlacedProp
         {
-            public int Handle;
+            /// <summary>Stays the same when the prop streams out and back in, unlike its handle.</summary>
+            public int NetId;
             public PropInfo Info;
         }
 
@@ -144,7 +145,7 @@ namespace vMenuClient.menus
                 }
                 else if (item == deleteAll)
                 {
-                    if (placed.Count > 0 && await GetUserConfirmation("Delete All My Props", $"Delete all {placed.Count} props you placed?"))
+                    if (await GetUserConfirmation("Delete All My Props", "Delete every prop you placed?"))
                     {
                         DeleteAll();
                     }
@@ -306,7 +307,7 @@ namespace vMenuClient.menus
         private void Track(int handle, PropInfo info)
         {
             Entity.FromHandle(handle)?.State.Set(OwnerStateKey, Game.Player.ServerId, true);
-            placed.Add(new PlacedProp { Handle = handle, Info = info });
+            placed.Add(new PlacedProp { NetId = NetworkGetNetworkIdFromEntity(handle), Info = info });
             UpdateCount();
         }
 
@@ -323,21 +324,24 @@ namespace vMenuClient.menus
         #region Deleting
         private static void Delete(PlacedProp prop)
         {
-            var handle = prop.Handle;
-            // Handles are reused once a prop is gone, so make sure this is still the same one.
-            if (DoesEntityExist(handle) && IsEntityAnObject(handle) && (uint)GetEntityModel(handle) == prop.Info.Model)
+            var handle = NetworkDoesEntityExistWithNetworkId(prop.NetId) ? NetworkGetEntityFromNetworkId(prop.NetId) : 0;
+            if (handle != 0 && DoesEntityExist(handle) && IsEntityAnObject(handle) && (uint)GetEntityModel(handle) == prop.Info.Model)
             {
                 SetEntityAsMissionEntity(handle, true, true);
                 DeleteObject(ref handle);
+            }
+            else
+            {
+                // Too far away to exist on this client, so the server deletes it.
+                BaseScript.TriggerServerEvent("vMenu:PropSets:Delete", prop.NetId);
             }
         }
 
         internal void DeleteAll()
         {
-            placed.ForEach(Delete);
             placed.Clear();
             UpdateCount();
-            // The server also gets the ones that are too far away to exist on this client.
+            // The server also reaches the ones that are too far away to exist on this client.
             BaseScript.TriggerServerEvent("vMenu:PropSets:DeleteMine");
         }
         #endregion

@@ -84,7 +84,11 @@ namespace vMenuClient.menus
                 };
                 menu.OnListItemSelect += (sender, item, selectedIndex, itemIndex) =>
                 {
-                    if (item == schedule)
+                    if (item == schedule && !IsAllowed(Permission.WOSchedule))
+                    {
+                        Notify.Error("You no longer have permission to do this.");
+                    }
+                    else if (item == schedule)
                     {
                         BaseScript.TriggerServerEvent("vMenu:SetWeatherSchedule", selectedIndex == 0 ? "" : scheduleNames[selectedIndex]);
                     }

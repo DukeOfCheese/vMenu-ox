@@ -54,6 +54,7 @@ namespace vMenuClient
         internal static bool Loop { get; set; } = false;
         private static string filter = null;
         private static float filterStrength = 1f;
+        private static bool filterApplied = false;
 
         internal static List<CameraPoint> Points { get; private set; } = new List<CameraPoint>();
 
@@ -110,6 +111,11 @@ namespace vMenuClient
                 Notify.Error("You can't use the freecam while a staff member has you frozen.");
                 return false;
             }
+            if (FunctionsController.IsMpCharEditorOpen())
+            {
+                Notify.Error("Close the character editor first.");
+                return false;
+            }
             if (NoClip.IsNoclipActive())
             {
                 NoClip.SetNoclipActive(false);
@@ -147,7 +153,10 @@ namespace vMenuClient
             cam = 0;
             ClearFocus();
             ReleaseEntity();
-            RestoreMiscTimecycle();
+            if (filterApplied)
+            {
+                RestoreMiscTimecycle();
+            }
             if (buttons != 0)
             {
                 SetScaleformMovieAsNoLongerNeeded(ref buttons);
@@ -181,9 +190,14 @@ namespace vMenuClient
         {
             if (filter == null)
             {
-                RestoreMiscTimecycle();
+                // Leave a modifier from another resource alone unless a filter has replaced it.
+                if (filterApplied)
+                {
+                    RestoreMiscTimecycle();
+                }
                 return;
             }
+            filterApplied = true;
             SetTimecycleModifier(filter);
             SetTimecycleModifierStrength(filterStrength);
         }
@@ -193,6 +207,7 @@ namespace vMenuClient
         /// </summary>
         private static void RestoreMiscTimecycle()
         {
+            filterApplied = false;
             ClearTimecycleModifier();
             var misc = MainMenu.MiscSettingsMenu;
             if (misc != null && misc.TimecycleEnabled)
@@ -400,7 +415,9 @@ namespace vMenuClient
 
         private static void ReleaseEntity()
         {
-            if (frozenEntity != 0 && DoesEntityExist(frozenEntity))
+            // The player's own Freeze Player option is only applied once, so it has to survive this.
+            var keepFrozen = frozenEntity == Game.PlayerPed.Handle && MainMenu.PlayerOptionsMenu != null && MainMenu.PlayerOptionsMenu.PlayerFrozen;
+            if (frozenEntity != 0 && !keepFrozen && DoesEntityExist(frozenEntity))
             {
                 FreezeEntityPosition(frozenEntity, false);
             }

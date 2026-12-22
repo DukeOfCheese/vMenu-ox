@@ -185,7 +185,7 @@ namespace vMenuClient.menus
         /// Reads a shared outfit and keeps only what fits the given ped: drawables and textures that exist, and
         /// for players without the EUP permission only base-game clothing (the same cap as the clothing menus).
         /// </summary>
-        private static bool TryReadSharedOutfit(string json, int ped, out Dictionary<int, KeyValuePair<int, int>> clothes, out Dictionary<int, KeyValuePair<int, int>> props, out string error)
+        private static bool TryReadSharedOutfit(string json, int ped, out Dictionary<int, KeyValuePair<int, int>> clothes, out Dictionary<int, KeyValuePair<int, int>> props, out string error, bool ignoreEupLimit = false)
         {
             clothes = new Dictionary<int, KeyValuePair<int, int>>();
             props = new Dictionary<int, KeyValuePair<int, int>>();
@@ -214,7 +214,7 @@ namespace vMenuClient.menus
                     continue;
                 }
                 var maxDrawables = GetNumberOfPedDrawableVariations(ped, component);
-                if (!data.AddonsManager.Eup.allowed)
+                if (!ignoreEupLimit && !data.AddonsManager.Eup.allowed)
                 {
                     var eupBase = data.EupBaseCounts.For(model, component);
                     if (eupBase >= 0 && maxDrawables > eupBase)
@@ -224,7 +224,7 @@ namespace vMenuClient.menus
                 }
                 var drawable = entry.Value.Item;
                 var texture = entry.Value.Texture;
-                if (Gen9Exclusive.Blocked(ped, component, drawable))
+                if (ignoreEupLimit ? Gen9Exclusive.Component(ped, component, drawable) : Gen9Exclusive.Blocked(ped, component, drawable))
                 {
                     continue;
                 }
@@ -315,7 +315,7 @@ namespace vMenuClient.menus
         /// <summary>
         /// Puts a shared outfit on the player's current ped without saving anything.
         /// </summary>
-        internal static string ApplySharedOutfit(string json)
+        internal static string ApplySharedOutfit(string json, bool ignoreEupLimit = false)
         {
             if (!CanDoInteraction("loadoutfit"))
             {
@@ -323,7 +323,7 @@ namespace vMenuClient.menus
             }
 
             var ped = Game.PlayerPed.Handle;
-            if (!TryReadSharedOutfit(json, ped, out var clothes, out var props, out var error))
+            if (!TryReadSharedOutfit(json, ped, out var clothes, out var props, out var error, ignoreEupLimit))
             {
                 return error;
             }

@@ -24,6 +24,16 @@ namespace vMenuServer
             }
         }
 
+        [EventHandler("vMenu:PropSets:Delete")]
+        internal void Delete([FromSource] Player source, int networkId)
+        {
+            var handle = source != null ? NetworkGetEntityFromNetworkId(networkId) : 0;
+            if (handle != 0 && DoesEntityExist(handle) && IsOwnedBy(handle, source.Handle))
+            {
+                DeleteEntity(handle);
+            }
+        }
+
         [EventHandler("playerDropped")]
         internal void OnPlayerDropped([FromSource] Player source, string reason)
         {
@@ -40,16 +50,17 @@ namespace vMenuServer
             foreach (var entry in (handles as IEnumerable ?? new object[0]).Cast<object>().ToList())
             {
                 var handle = Convert.ToInt32(entry);
-                if (!DoesEntityExist(handle))
-                {
-                    continue;
-                }
-                object owner = Entity.FromHandle(handle)?.State.Get(OwnerStateKey);
-                if (owner != null && owner.ToString() == playerHandle)
+                if (DoesEntityExist(handle) && IsOwnedBy(handle, playerHandle))
                 {
                     DeleteEntity(handle);
                 }
             }
+        }
+
+        private static bool IsOwnedBy(int handle, string playerHandle)
+        {
+            object owner = Entity.FromHandle(handle)?.State.Get(OwnerStateKey);
+            return owner != null && owner.ToString() == playerHandle;
         }
     }
 }

@@ -442,6 +442,12 @@ namespace vMenuServer
         /// Someone trying to trigger fake server events? Well, goodbye idiots.
         /// </summary>
         /// <param name="source"></param>
+        /// <summary>
+        /// Players who lost a permission through Refresh Permissions, by server id. Their menu still shows the old
+        /// options until they rejoin, so using one is refused and logged but isn't proof of cheating.
+        /// </summary>
+        internal static readonly HashSet<string> LostPermissions = new();
+
         public static void BanCheater(Player source, [System.Runtime.CompilerServices.CallerMemberName] string caller = null)
         {
             // Logged even when automatic bans are off, at most once per player and action every 10 seconds.
@@ -451,7 +457,7 @@ namespace vMenuServer
             }
 
             var enabled = vMenuShared.ConfigManager.GetSettingsBool(vMenuShared.ConfigManager.Setting.vmenu_auto_ban_cheaters);
-            if (enabled)
+            if (enabled && source != null && !LostPermissions.Contains(source.Handle))
             {
                 var reason = vMenuShared.ConfigManager.GetSettingsString(vMenuShared.ConfigManager.Setting.vmenu_auto_ban_cheaters_ban_message);
 

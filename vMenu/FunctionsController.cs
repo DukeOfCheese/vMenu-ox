@@ -1602,7 +1602,7 @@ namespace vMenuClient
             camera = newCamera;
         }
 
-        private bool IsMpCharEditorOpen()
+        internal static bool IsMpCharEditorOpen()
         {
             if (MainMenu.MpPedCustomizationMenu != null)
             {
@@ -1675,6 +1675,7 @@ namespace vMenuClient
 
             if (IsMpCharEditorOpen())
             {
+                Freecam.Stop(); // The editor uses its own camera.
                 if (!HasAnimDictLoaded("anim@random@shop_clothes@watches"))
                 {
                     RequestAnimDict("anim@random@shop_clothes@watches");

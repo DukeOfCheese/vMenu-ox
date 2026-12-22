@@ -607,11 +607,12 @@ namespace vMenuShared
         /// Sets the permissions for a specific player (checks server side, sends event to client side).
         /// </summary>
         /// <param name="player"></param>
-        public static void SetPermissionsForPlayer([FromSource] Player player)
+        /// <returns>Whether the player lost a permission they were sent earlier.</returns>
+        public static bool SetPermissionsForPlayer([FromSource] Player player)
         {
             if (player == null)
             {
-                return;
+                return false;
             }
 
             var perms = new Dictionary<Permission, bool>();
@@ -675,7 +676,16 @@ namespace vMenuShared
             // Also tell the client to do the config setup. That makes the client request its
             // addon payload, which carries the teleport locations and blips with it.
             player.TriggerEvent("vMenu:SetConfigOptions");
+
+            var lostPermission = sentPermissions.TryGetValue(player.Handle, out var earlier) && earlier.Any(p => !IsAllowed(p, player));
+            sentPermissions[player.Handle] = perms.Where(p => p.Value).Select(p => p.Key).ToList();
+            return lostPermission;
         }
+
+        /// <summary>What each player was last told they may do, by server id.</summary>
+        private static readonly Dictionary<string, List<Permission>> sentPermissions = new();
+
+        public static void ForgetPlayer(string playerHandle) => sentPermissions.Remove(playerHandle);
 #endif
 #if CLIENT
         /// <summary>

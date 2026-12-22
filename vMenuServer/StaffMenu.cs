@@ -39,7 +39,8 @@ namespace vMenuServer
         [EventHandler("vMenu:Staff:RequestFrozen")]
         internal void RequestFrozen([FromSource] Player source)
         {
-            if (IsStaffAllowed(source, PermissionsManager.Permission.SMFreeze))
+            // Only a list, so someone who just lost the permission is ignored instead of flagged.
+            if (PermissionsManager.IsAllowed(PermissionsManager.Permission.SMFreeze, source))
             {
                 source.TriggerEvent("vMenu:Staff:FrozenList", JsonConvert.SerializeObject(frozen.Select(int.Parse)));
             }
@@ -48,8 +49,14 @@ namespace vMenuServer
         [EventHandler("vMenu:Staff:Freeze")]
         internal void Freeze([FromSource] Player source, int target, bool freeze)
         {
-            if (!IsStaffAllowed(source, PermissionsManager.Permission.SMFreeze) || MainServer.RateLimiter.IsOnlinePlayerActionLimited(source))
+            if (!IsStaffAllowed(source, PermissionsManager.Permission.SMFreeze))
             {
+                return;
+            }
+            // Every refusal sends the list again, because the checkbox on the client has already changed.
+            if (MainServer.RateLimiter.IsOnlinePlayerActionLimited(source))
+            {
+                RequestFrozen(source);
                 return;
             }
 
@@ -58,6 +65,7 @@ namespace vMenuServer
             if (player == null)
             {
                 source.TriggerEvent("vMenu:Notify", "That player could not be found. Did they already leave?");
+                RequestFrozen(source);
                 return;
             }
             if (freeze && player.Handle != source.Handle && PermissionsManager.IsAllowed(PermissionsManager.Permission.DontKickMe, player))
@@ -102,8 +110,9 @@ namespace vMenuServer
             foreach (var entry in (handles as IEnumerable ?? new object[0]).Cast<object>().ToList())
             {
                 var vehicle = Convert.ToInt32(entry);
-                // 7 is a vehicle made by a script; traffic and parked cars are left to the game.
-                if (!DoesEntityExist(vehicle) || GetEntityPopulationType(vehicle) != 7 || GetEntityAttachedTo(vehicle) != 0 || IsOccupied(vehicle))
+                // 7 is a vehicle made by a script; traffic and parked cars are left to the game. Trailers are kept,
+                // because the server can't tell whether someone is pulling them.
+                if (!DoesEntityExist(vehicle) || GetEntityPopulationType(vehicle) != 7 || GetVehicleType(vehicle) == "trailer" || GetEntityAttachedTo(vehicle) != 0 || IsOccupied(vehicle))
                 {
                     continue;
                 }

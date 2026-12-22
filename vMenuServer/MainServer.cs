@@ -753,9 +753,21 @@ namespace vMenuServer
         /// </summary>
         private void ApplyWeather(string newWeather, bool blackoutNew, bool dynamicWeatherNew, bool enableSnow)
         {
-            if (newWeather != CurrentWeather || dynamicWeatherNew != DynamicWeatherEnabled)
+            if (activeSchedule != null)
             {
-                StopWeatherSchedule(false);
+                // Settings the person left alone go back to what they were before the schedule changed them.
+                var snowChanged = enableSnow != ManualSnowEnabled;
+                var dynamicChanged = dynamicWeatherNew != DynamicWeatherEnabled;
+                enableSnow = snowChanged ? enableSnow : snowBeforeSchedule;
+                if (newWeather != CurrentWeather || dynamicChanged)
+                {
+                    dynamicWeatherNew = dynamicChanged ? dynamicWeatherNew : dynamicWeatherBeforeSchedule;
+                    StopWeatherSchedule();
+                }
+                else
+                {
+                    RememberBeforeSchedule(dynamicWeatherBeforeSchedule, enableSnow);
+                }
             }
             SetWeather(newWeather, blackoutNew, dynamicWeatherNew, enableSnow);
         }
@@ -1378,7 +1390,10 @@ namespace vMenuServer
                     var player = GetPlayerFromServerId(handle);
                     if (player != null)
                     {
-                        PermissionsManager.SetPermissionsForPlayer(player);
+                        if (PermissionsManager.SetPermissionsForPlayer(player))
+                        {
+                            BanManager.LostPermissions.Add(handle);
+                        }
                         CachePlayerNotifyFlags(player);
                         // Spread out, each player costs hundreds of permission lookups.
                         await Delay(50);
@@ -1415,6 +1430,9 @@ namespace vMenuServer
         [EventHandler("playerDropped")]
         internal void OnPlayerDropped([FromSource] Player sourcePlayer, string reason)
         {
+            PermissionsManager.ForgetPlayer(sourcePlayer.Handle);
+            BanManager.LostPermissions.Remove(sourcePlayer.Handle);
+
             if (!joinedPlayers.Contains(sourcePlayer.Handle))
             {
                 return;

@@ -21,10 +21,12 @@ namespace vMenuServer
         private int scheduleStep = 0;
         private DateTime scheduleStepEnds;
         private bool scheduleStartChecked = false;
+        // A schedule turns dynamic weather off, and snowy weather turns the snow effects on. The settings from before
+        // it are also kept in a convar, which lives exactly as long as the settings themselves: it survives a vMenu
+        // restart and is gone after a server restart.
+        private const string BeforeScheduleConvar = "vmenu_weather_before_schedule";
         private bool dynamicWeatherBeforeSchedule = false;
-        // Snowy weather turns the snow effects on. Remembered so the next step can turn them off again, unless
-        // staff had them on already.
-        private bool snowFromSchedule = false;
+        private bool snowBeforeSchedule = false;
 
         private async Task WeatherScheduleLoop()
         {
@@ -42,6 +44,15 @@ namespace vMenuServer
                 {
                     Log($"There is no weather schedule called '{name}' in config/weather_schedules.lua.", LogLevel.warning);
                     SetConvarReplicated(Setting.vmenu_weather_schedule.ToString(), "");
+
+                    // It was running before a vMenu restart and has since been removed from the file.
+                    var before = GetConvar(BeforeScheduleConvar, "").Split(',');
+                    if (before.Length == 2)
+                    {
+                        DynamicWeatherEnabled = before[0] == "true";
+                        ManualSnowEnabled = before[1] == "true";
+                        SetConvar(BeforeScheduleConvar, "");
+                    }
                 }
             }
 
@@ -60,8 +71,15 @@ namespace vMenuServer
             }
             if (activeSchedule == null)
             {
-                dynamicWeatherBeforeSchedule = DynamicWeatherEnabled;
-                snowFromSchedule = false;
+                var before = GetConvar(BeforeScheduleConvar, "").Split(',');
+                if (before.Length == 2)
+                {
+                    RememberBeforeSchedule(before[0] == "true", before[1] == "true");
+                }
+                else
+                {
+                    RememberBeforeSchedule(DynamicWeatherEnabled, ManualSnowEnabled);
+                }
             }
             activeSchedule = schedule;
             SetConvarReplicated(Setting.vmenu_weather_schedule.ToString(), schedule.name);
@@ -75,28 +93,32 @@ namespace vMenuServer
             var current = activeSchedule.steps[step];
             scheduleStepEnds = DateTime.UtcNow.AddMinutes(current.minutes);
 
-            var snowSetByStaff = ManualSnowEnabled && !snowFromSchedule;
-            SetWeather(current.weather, BlackoutEnabled, false, snowSetByStaff);
-            snowFromSchedule = ManualSnowEnabled && !snowSetByStaff;
+            // Turns the snow effects on by itself for snowy weather.
+            SetWeather(current.weather, BlackoutEnabled, false, snowBeforeSchedule);
+        }
+
+        private void RememberBeforeSchedule(bool dynamicWeather, bool snow)
+        {
+            dynamicWeatherBeforeSchedule = dynamicWeather;
+            snowBeforeSchedule = snow;
+            SetConvar(BeforeScheduleConvar, $"{(dynamicWeather ? "true" : "false")},{(snow ? "true" : "false")}");
         }
 
         /// <summary>
-        /// Stops the schedule and leaves the weather as it is now.
+        /// Stops the schedule. The weather type stays, the settings the schedule changed go back.
         /// </summary>
-        private void StopWeatherSchedule(bool restoreDynamicWeather)
+        private void StopWeatherSchedule()
         {
             if (activeSchedule == null)
             {
                 return;
             }
             activeSchedule = null;
-            snowFromSchedule = false;
             SetConvarReplicated(Setting.vmenu_weather_schedule.ToString(), "");
-            if (restoreDynamicWeather)
-            {
-                DynamicWeatherEnabled = dynamicWeatherBeforeSchedule;
-                lastWeatherChange = GetGameTimer();
-            }
+            SetConvar(BeforeScheduleConvar, "");
+            DynamicWeatherEnabled = dynamicWeatherBeforeSchedule;
+            ManualSnowEnabled = snowBeforeSchedule;
+            lastWeatherChange = GetGameTimer();
         }
 
         /// <summary>
@@ -122,7 +144,7 @@ namespace vMenuServer
 
             if (string.IsNullOrWhiteSpace(name))
             {
-                StopWeatherSchedule(true);
+                StopWeatherSchedule();
                 source.TriggerEvent("vMenu:Notify", "The weather schedule has been stopped.");
                 ServerLog.Staff("Stopped the weather schedule", source);
             }

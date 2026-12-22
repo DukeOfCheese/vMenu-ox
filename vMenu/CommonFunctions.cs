@@ -613,6 +613,11 @@ namespace vMenuClient
         /// <param name="inVehicle"></param>
         public static async Task TeleportToPlayer(IPlayer player, bool inVehicle = false)
         {
+            if (menus.StaffFreeze.IsFrozen)
+            {
+                Notify.Error("You can't teleport while a staff member has you frozen.");
+                return;
+            }
             // If the player exists.
             if (player.IsActive || player is InfinityPlayer)
             {
@@ -729,6 +734,11 @@ namespace vMenuClient
         /// <returns></returns>
         public static async Task TeleportToCoords(Vector3 pos, bool safeModeDisabled = false)
         {
+            if (menus.StaffFreeze.IsFrozen)
+            {
+                Notify.Error("You can't teleport while a staff member has you frozen.");
+                return;
+            }
             if (!safeModeDisabled)
             {
                 // Is player in a vehicle and the driver? Then we'll use that to teleport.

@@ -81,7 +81,7 @@ Config = {
         },
 
         eup = {
-            -- Hides EUP clothing from players without the permission below. vMenu has to know which
+            -- Hides EUP clothing (not props such as hats and glasses) from players without the permission below. vMenu has to know which
             -- clothing is EUP, so set up one of these (or both). Until then nothing is hidden.
             --
             --   1. Counting (for EUP that adds to or replaces the base-game clothing):

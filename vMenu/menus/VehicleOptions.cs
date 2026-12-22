@@ -1332,8 +1332,8 @@ namespace vMenuClient.menus
                 {
                     if (sliderItem == vehicleEnveffScale)
                     {
+                        PaintPreview.Changed(veh);
                         SetVehicleEnveffScale(veh.Handle, newPosition / 20f);
-                        PaintPreview.Changed();
                     }
                 }
                 else
@@ -1384,7 +1384,7 @@ namespace vMenuClient.menus
                 var veh = GetVehicle();
                 if (veh != null && veh.Exists() && !veh.IsDead && veh.Driver == Game.PlayerPed)
                 {
-                    PaintPreview.Changed();
+                    PaintPreview.Changed(veh);
 
                     // Paint finish lists don't change the colour itself, handle them before the colour index switches below.
                     if (listItem == primaryPaintFinishList || listItem == secondaryPaintFinishList)
@@ -1680,8 +1680,8 @@ namespace vMenuClient.menus
                 var veh = GetVehicle();
                 if (veh != null && veh.Exists() && !veh.IsDead && veh.Driver == Game.PlayerPed)
                 {
+                    PaintPreview.Changed(veh);
                     SetVehicleColourCombination(veh.Handle, index);
-                    PaintPreview.Changed();
                 }
                 else
                 {

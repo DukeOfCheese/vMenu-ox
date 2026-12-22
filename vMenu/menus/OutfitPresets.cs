@@ -48,6 +48,11 @@ namespace vMenuClient.menus
             {
                 if (item == saveOutfit)
                 {
+                    if (!IsAllowed(Permission.SMManagePresets))
+                    {
+                        Notify.Error("You no longer have permission to do this.");
+                        return;
+                    }
                     if (!TryGetGender(out var male))
                     {
                         Notify.Error("You need to be a multiplayer (freemode) character to save a server outfit.");
@@ -78,7 +83,7 @@ namespace vMenuClient.menus
                 {
                     return;
                 }
-                if (deleteMode.Checked)
+                if (deleteMode.Checked && IsAllowed(Permission.SMManagePresets))
                 {
                     if (await GetUserConfirmation("Delete Server Outfit", $"Delete **{preset.name}** for everyone?"))
                     {
@@ -174,10 +179,13 @@ namespace vMenuClient.menus
         [EventHandler("vMenu:OutfitPresets:List")]
         internal void List(string json) => MainMenu.OutfitPresetsMenu?.SetPresets(json);
 
+        /// <summary>
+        /// Staff chose who may wear this outfit, so its EUP clothing doesn't also need the EUP permission.
+        /// </summary>
         [EventHandler("vMenu:OutfitPresets:Apply")]
         internal void Apply(string name, string outfit)
         {
-            var error = MpPedCustomization.ApplySharedOutfit(outfit);
+            var error = MpPedCustomization.ApplySharedOutfit(outfit, ignoreEupLimit: true);
             if (string.IsNullOrEmpty(error))
             {
                 Notify.Success($"You are now wearing {name}.");

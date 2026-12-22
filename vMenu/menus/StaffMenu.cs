@@ -27,7 +27,7 @@ namespace vMenuClient.menus
 
             var announce = new MenuItem("Send Announcement", "Show a message to everyone on the server.");
             var freeze = new MenuItem("Freeze Players", "Stop a player from moving, or let them move again.") { Label = "→→→" };
-            var clearVehicles = new MenuItem("Clear Empty Vehicles", "Delete every spawned vehicle on the server that has nobody in it. Traffic is left alone.");
+            var clearVehicles = new MenuItem("Clear Empty Vehicles", "Delete every spawned vehicle on the server that has nobody in it. Traffic and trailers are left alone.");
             var refreshPermissions = new MenuItem("Refresh Permissions", "Give everyone online their current permissions, after you changed them on the server. Menus that were hidden before only appear once a player rejoins.");
 
             if (IsAllowed(Permission.SMAnnounce))
@@ -51,6 +51,17 @@ namespace vMenuClient.menus
 
             menu.OnItemSelect += async (sender, item, index) =>
             {
+                // The menu stays after a permission is taken away, and the server flags events sent without it.
+                var needed = item == announce ? Permission.SMAnnounce
+                    : item == freeze ? Permission.SMFreeze
+                    : item == clearVehicles ? Permission.SMClearVehicles
+                    : Permission.SMRefreshPermissions;
+                if (!IsAllowed(needed))
+                {
+                    Notify.Error("You no longer have permission to do this.");
+                    return;
+                }
+
                 if (item == announce)
                 {
                     var text = await GetUserInput("Announcement", 500);
@@ -78,7 +89,12 @@ namespace vMenuClient.menus
 
             freezeMenu.OnCheckboxChange += (sender, item, index, isChecked) =>
             {
-                if (item.ItemData is int serverId)
+                if (!IsAllowed(Permission.SMFreeze))
+                {
+                    item.Checked = !isChecked;
+                    Notify.Error("You no longer have permission to do this.");
+                }
+                else if (item.ItemData is int serverId)
                 {
                     BaseScript.TriggerServerEvent("vMenu:Staff:Freeze", serverId, isChecked);
                 }
@@ -185,7 +201,9 @@ namespace vMenuClient.menus
 
         private void Release()
         {
-            if (frozenEntity != 0 && DoesEntityExist(frozenEntity))
+            // The player's own Freeze Player option is only applied once, so it has to survive this.
+            var keepFrozen = frozenEntity == Game.PlayerPed.Handle && MainMenu.PlayerOptionsMenu != null && MainMenu.PlayerOptionsMenu.PlayerFrozen;
+            if (frozenEntity != 0 && !keepFrozen && DoesEntityExist(frozenEntity))
             {
                 FreezeEntityPosition(frozenEntity, false);
             }

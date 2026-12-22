@@ -47,6 +47,8 @@ namespace vMenuClient
                 enveff = GetVehicleEnveffScale(handle);
             }
 
+            internal int Handle => vehicle.Handle;
+
             internal bool Restore()
             {
                 if (!vehicle.Exists())
@@ -113,8 +115,17 @@ namespace vMenuClient
             changed = false;
         }
 
-        /// <summary>Call after previewing something.</summary>
-        internal static void Changed() => changed = true;
+        /// <summary>Call right before previewing something on this vehicle.</summary>
+        internal static void Changed(Vehicle vehicle)
+        {
+            // The player may have switched vehicles, or got in one, with the menu open.
+            if (kept == null || kept.Handle != vehicle.Handle)
+            {
+                Undo();
+                Remember();
+            }
+            changed = true;
+        }
 
         /// <summary>Call after the player picked something with Enter.</summary>
         internal static void Keep()
