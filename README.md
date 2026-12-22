@@ -56,6 +56,8 @@ The [`dev-latest`](https://github.com/DukeOfCheese/vMenu-ox/releases/tag/dev-lat
 
 Coming from 3.0.x, follow [MIGRATION.md](MIGRATION.md). In short: back up, **replace the whole folder** instead of copying over it, and copy your settings into the new config files. Don't restore an old `server/integrations.lua`.
 
+Coming from 3.1.x to 3.2.0, replace the whole folder too: `fxmanifest.lua` changed, and `config/announcements.lua` and `config/weather_schedules.lua` are new. Then copy your settings into the new `permissions.cfg`, which has new settings and [new permissions](#new-permissions-in-320).
+
 Players' saved vehicles, peds, characters and loadouts carry over, and so do bans.
 
 Coming from 3.0.0, also move the contents of `addons.json`, `extras.json` and `locations.json` into the Lua config files. The JSON files are no longer read.
@@ -74,6 +76,7 @@ These are the additions on top of vMenu.
 **Vehicles**
 - Live handling editor and engine sound swapping.
 - Hex colour picker for paint, paint finish, and custom RGB headlights, tyre smoke and underglow.
+- Paint menus that work like the mod shop: scroll to preview, Enter to keep, go back to undo.
 - Bulletproof tyres, named vehicle extras, default radio station.
 - Spawn cooldown, and a cooldown on opening and closing all doors that stops the flying car exploit.
 
@@ -86,13 +89,23 @@ These are the additions on top of vMenu.
 - Tattoos and badges up to 2026, hair tattoos, and your own tattoo packs.
 - Extra parent faces, with a separate skin choice for each parent.
 - Left Ctrl + Enter on a clothing item to type its ID.
+- [Server outfits](#server-outfits) that staff publish for everyone or for one group.
+- An [EUP limit](#eup-limit) that hides EUP clothing from players without permission.
 
 **Players and moderation**
 - Overhead names built in Lua, with an optional crew tag for ranks or departments.
 - A rate limit on actions aimed at other players (kick, kill, summon, spectate, private messages and so on).
 - Permissions checked on the server as well as in the menu.
+- Staff Menu: send announcements, freeze players, clear empty vehicles and refresh everyone's permissions.
+- Scheduled announcements, every so many minutes or at a set time.
+- [Discord logging](#discord-logging) of staff actions, joins, private messages and players trying things they have no permission for.
+
+**Photos and videos**
+- Freecam (Recording Options) with zoom, roll, depth of field, filters and smooth camera paths. It has no default key; players can set one in GTA's key bindings.
 
 **World and development tools**
+- Weather schedules: your own lists of weather that play one after another.
+- Prop sets: place props, save them as a set, and put the set down again later. Props are deleted when their owner leaves.
 - Blackouts that leave vehicle lights on, smooth time changes, and one setting to turn off NPCs.
 - Night and thermal vision with keybinds.
 - Copy coordinates as `vector4`, copy a vehicle's model hash, and entities that freeze when you spawn them.
@@ -104,6 +117,8 @@ These are the additions on top of vMenu.
 | `config/permissions.cfg` | Settings (convars) and permissions |
 | `config/config_server.lua` | Addon vehicles, weapons, peds, engine sounds, tattoos and faces; the model whitelist; vehicle extras names |
 | `config/locations.lua` | Teleport locations and map blips |
+| `config/announcements.lua` | Scheduled announcements |
+| `config/weather_schedules.lua` | Weather schedules |
 | `config/config_client.lua` | Notification style and share-code commands |
 
 ### Common settings
@@ -122,8 +137,24 @@ Every setting is explained in `permissions.cfg`. These are the ones people chang
 | `vmenu_online_players_action_limit` | `8` | Actions against other players allowed per time window (`0` = no limit) |
 | `vmenu_blackout_affect_vehicles` | `false` | Whether blackouts also turn off vehicle lights |
 | `vmenu_disable_ai` | `false` | Turns off NPCs |
+| `vmenu_weather_schedule` | empty | Weather schedule to run from server start |
+| `vmenu_freecam_max_distance` | `100` | How many meters the freecam may go from the player (`0` = no limit) |
+| `vmenu_prop_set_limit` | `50` | Props one player can have out from the Prop Sets menu |
 
 The two keys are only defaults. FiveM saves each player's binding, so changing the setting doesn't affect players who already have one. They can change it in GTA's settings under Key Bindings → FiveM.
+
+### Discord logging
+
+Create a webhook in your Discord channel's settings and paste its address into `permissions.cfg`. Each kind of event has its own setting, and an empty one is off:
+
+| Setting | What it logs |
+| --- | --- |
+| `vmenu_log_webhook_staff` | Kicks, bans, unbans, summons, kills, weather, time and Staff Menu actions |
+| `vmenu_log_webhook_players` | Players joining and leaving |
+| `vmenu_log_webhook_security` | Players triggering actions they have no permission for (uses the staff webhook when empty) |
+| `vmenu_log_webhook_messages` | Private messages, with their full text |
+
+Keep these as `set`, not `setr`. Anyone with a webhook address can post to your channel, and `setr` sends the value to every player. Logs include names, server IDs, Discord accounts and licenses, never IP addresses.
 
 ### Addons
 
@@ -176,7 +207,36 @@ add_ace group.admin "vMenu.WeaponOptions" allow            # every weapon, addon
 - The `.All` permissions (such as `vMenu.VehicleSpawner.All`) **don't** include addons. The default file gives those to everyone.
 - To use a different permission for an addon, set `permission = '...'` on its entry.
 - Addon tattoos and faces have no permission of their own. Anyone who can use MP Ped Customization sees them.
-- The `eup` option, meant to limit addon clothing to `vMenu.PlayerAppearance.EUP`, has no effect in the release builds yet. It needs your server's base clothing counts filled in in `vMenu/data/EupBaseCounts.cs` and a rebuild.
+
+### EUP limit
+
+Players without `vMenu.PlayerAppearance.EUP` don't get EUP clothing in the menus, but vMenu first has to know which clothing is EUP. Until you do one of these, nothing is hidden:
+
+- **Count the base game's clothing.** Stop every EUP or clothing resource, restart the server, join, and run `vmenuserver eupcapture <your server id>` in the server console. Then start your EUP again. Repeat this when you change the server's game build.
+- **List addon clothing packs by name** in `Config.Addons.eup.collections`. The names are shown in Player Appearance → Collections.
+
+The limit covers clothing, not props such as hats and glasses. [Server outfits](#server-outfits) are exempt: whoever may wear the outfit gets all of it.
+
+### Server outfits
+
+Staff with `vMenu.StaffMenu.ManagePresets` save what they are wearing under a category in Player Options → Server Outfits. By default everyone can wear them all. To keep a category to one group, remove the `vMenu.OutfitPresets` line and allow categories one by one, in lower case with only letters and digits:
+
+```cfg
+add_ace group.police "vMenu.OutfitPresets.policedept" allow   # the category "Police Dept."
+```
+
+### New permissions in 3.2.0
+
+| Permission | Default | Allows |
+| --- | --- | --- |
+| `vMenu.StaffMenu.Menu`, `.Announce`, `.Freeze`, `.ClearVehicles` | Moderators | The Staff Menu and its actions |
+| `vMenu.StaffMenu.RefreshPermissions`, `.ManagePresets` | Admins | Refreshing permissions, and editing server outfits |
+| `vMenu.OutfitPresets` | Everyone | Wearing server outfits |
+| `vMenu.WeatherOptions.Schedule` | Moderators, through `.All` | Starting and stopping weather schedules |
+| `vMenu.Freecam` | Moderators | The freecam |
+| `vMenu.PropSets.Menu`, `.All` | Moderators | Placing props and prop sets |
+
+After changing permissions on a running server, use Staff Menu → Refresh Permissions. New permissions work right away, but menu entries are only added or removed when a player rejoins. Someone who lost a permission can still see the old option: using it is refused and logged, and they are not auto-banned for it.
 
 ### Locking base-game models
 
@@ -237,7 +297,7 @@ VMenuBridge.export("canDoInteraction", function(action)
 end)
 ```
 
-Actions: `spawnvehicle`, `spawnweapon`, `spawnloadout`, `refillammo`, `loadoutfit`, `noclip`, `nightvision`, `thermalvision`, `playernames`, `playerblips`.
+Actions: `spawnvehicle`, `spawnweapon`, `spawnloadout`, `refillammo`, `loadoutfit`, `noclip`, `freecam`, `nightvision`, `thermalvision`, `playernames`, `playerblips`.
 
 ### React to an action
 
@@ -253,7 +313,7 @@ end)
 
 | Action | Data |
 | --- | --- |
-| `infinitefuel`, `noclip`, `playernames`, `playerblips` | `enabled` (boolean) |
+| `infinitefuel`, `noclip`, `freecam`, `playernames`, `playerblips` | `enabled` (boolean) |
 | `licenseplate` | `handle` (integer), `plate` (string) |
 
 ### Vehicle exports (client)
