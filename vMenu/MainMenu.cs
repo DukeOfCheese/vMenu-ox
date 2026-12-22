@@ -51,6 +51,7 @@ namespace vMenuClient
         public static BannedPlayers BannedPlayersMenu { get; private set; }
         public static StaffMenu StaffMenu { get; private set; }
         public static OutfitPresets OutfitPresetsMenu { get; private set; }
+        public static PropSets PropSetsMenu { get; private set; }
         public static SavedVehicles SavedVehiclesMenu { get; private set; }
         public static PersonalVehicle PersonalVehicleMenu { get; private set; }
         public static VehicleOptions VehicleOptionsMenu { get; private set; }
@@ -857,6 +858,12 @@ namespace vMenuClient
                     Label = "→→→"
                 };
                 AddMenu(WorldSubmenu, menu, button);
+            }
+
+            if (IsAllowed(Permission.PSMenu))
+            {
+                PropSetsMenu = new PropSets();
+                AddMenu(WorldSubmenu, PropSetsMenu.GetMenu(), new MenuItem("Prop Sets", "Place props and save them as sets you can put down again.") { Label = "→→→" });
             }
 
             // Add the weapons menu.
