@@ -162,6 +162,10 @@ namespace vMenuClient
                 }
             }), false);
 
+            // No default key: whoever may use the freecam can pick one in the game's key binding settings.
+            RegisterCommand($"vMenu:{KeyMappingID}:Freecam", new Action<dynamic, List<dynamic>, string>((dynamic source, List<dynamic> args, string rawCommand) => Freecam.Toggle()), false);
+            RegisterKeyMapping($"vMenu:{KeyMappingID}:Freecam", "vMenu Freecam Toggle Button", "keyboard", "");
+
             if (!(GetSettingsString(Setting.vmenu_noclip_toggle_key) == null))
             {
                 NoClipKey = GetSettingsString(Setting.vmenu_noclip_toggle_key);

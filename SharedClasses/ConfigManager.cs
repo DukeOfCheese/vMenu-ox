@@ -62,6 +62,10 @@ namespace vMenuShared
             vmenu_online_players_action_limit,
             vmenu_online_players_action_limit_seconds,
 
+            // Freecam and prop sets
+            vmenu_freecam_max_distance,
+            vmenu_prop_set_limit,
+
             // Weather settings
             vmenu_enable_weather_sync,
             vmenu_enable_dynamic_weather,

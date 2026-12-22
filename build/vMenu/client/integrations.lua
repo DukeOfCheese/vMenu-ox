@@ -158,6 +158,8 @@ VMenuBridge.export("canDoInteraction", function(action)
 
     elseif action == "noclip" then
 
+    elseif action == "freecam" then
+
     elseif action == "nightvision" then
 
     elseif action == "thermalvision" then

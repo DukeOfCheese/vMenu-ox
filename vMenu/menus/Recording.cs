@@ -5,6 +5,7 @@ using MenuAPI;
 using static CitizenFX.Core.Native.API;
 using static vMenuClient.CommonFunctions;
 using static vMenuShared.ConfigManager;
+using static vMenuShared.PermissionsManager;
 
 namespace vMenuClient.menus
 {
@@ -32,6 +33,15 @@ namespace vMenuClient.menus
             menu.AddMenuItem(startRec);
             menu.AddMenuItem(stopRec);
             menu.AddMenuItem(openEditor);
+
+            if (IsAllowed(Permission.Freecam))
+            {
+                var freecam = new MenuItem("Freecam", "A free camera with zoom, depth of field, filters and smooth camera paths, for photos and videos.") { Label = "→→→" };
+                var freecamMenu = new FreecamMenu().GetMenu();
+                menu.AddMenuItem(freecam);
+                MenuController.AddSubmenu(menu, freecamMenu);
+                MenuController.BindMenuItem(menu, freecamMenu, freecam);
+            }
 
             menu.OnItemSelect += async (sender, item, index) =>
             {

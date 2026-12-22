@@ -50,7 +50,7 @@ namespace vMenuClient
         internal static void SetNoclipActive(bool active)
         {
 
-            if ((active && menus.StaffFreeze.IsFrozen) || !CanDoInteraction("noclip"))
+            if ((active && (menus.StaffFreeze.IsFrozen || Freecam.IsActive)) || !CanDoInteraction("noclip"))
             {
                 return;
             }

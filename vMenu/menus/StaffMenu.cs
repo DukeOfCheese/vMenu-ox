@@ -150,6 +150,10 @@ namespace vMenuClient.menus
             {
                 NoClip.SetNoclipActive(false);
             }
+            if (frozen)
+            {
+                Freecam.Stop();
+            }
             IsFrozen = frozen;
             if (frozen)
             {

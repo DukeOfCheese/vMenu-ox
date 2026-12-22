@@ -2394,7 +2394,7 @@ namespace vMenuClient
 
             if (MainMenu.MiscSettingsMenu != null)
             {
-                var enabled = MainMenu.MiscSettingsMenu.MiscShowOverheadNames;
+                var enabled = MainMenu.MiscSettingsMenu.MiscShowOverheadNames && !Freecam.HidesNames;
                 if (!enabled)
                 {
                     foreach (var tag in gamerTags.Values)
