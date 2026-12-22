@@ -16,11 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="MenuAPI.FiveM" Version="4.0.1" />
+    <PackageReference Include="MenuAPI.FiveM" Version="4.1.4" />
 
     <Reference Include="Microsoft.CSharp" />
     
-    <PackageReference Include="CitizenFX.Core.Client" Version="1.0.10188">
+    <PackageReference Include="CitizenFX.Core.Client" Version="1.0.26803">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
     
