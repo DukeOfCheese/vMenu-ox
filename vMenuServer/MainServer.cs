@@ -264,6 +264,7 @@ namespace vMenuServer
                             if (banRecord != null)
                             {
                                 BanManager.RemoveBan(banRecord);
+                                ServerLog.Staff("Unbanned a player", null, details: $"{banRecord.playerName}, banned by {banRecord.bannedBy} for: {banRecord.banReason}");
                                 Debug.WriteLine("Player has been successfully unbanned.");
                             }
                             else
@@ -423,6 +424,7 @@ namespace vMenuServer
                                 );
 
                                 BanManager.AddBan(ban);
+                                ServerLog.Staff("Banned a player permanently", null, p, reason);
                                 BanManager.BanLog($"[vMenu] Player {p.Name}^7 has been banned by Server Console for [{reason}].");
                                 TriggerEvent("vMenu:BanSuccessful", JsonConvert.SerializeObject(ban).ToString());
                                 var timeRemaining = BanManager.GetRemainingTimeMessage(ban.bannedUntil.Subtract(DateTime.Now));
@@ -571,6 +573,7 @@ namespace vMenuServer
             Vector3 position = ped.Position;
 
             TriggerClientEvent("vMenu:ClearArea", position);
+            ServerLog.Staff("Cleared an area", source, details: $"Around {position.X:0}, {position.Y:0}, {position.Z:0}");
         }
         #endregion
 
@@ -720,7 +723,10 @@ namespace vMenuServer
             }
 
             ApplyWeather(newWeather, blackoutNew, dynamicWeatherNew, enableSnow);
+            ServerLog.Staff("Changed the weather", source, details: $"{CurrentWeather}, blackout {OnOff(BlackoutEnabled)}, dynamic weather {OnOff(DynamicWeatherEnabled)}, snow {OnOff(ManualSnowEnabled)}");
         }
+
+        private static string OnOff(bool value) => value ? "on" : "off";
 
         private void ApplyWeather(string newWeather, bool blackoutNew, bool dynamicWeatherNew, bool enableSnow)
         {
@@ -750,6 +756,7 @@ namespace vMenuServer
             }
 
             BlackoutEnabled = value;
+            ServerLog.Staff($"Turned blackout {OnOff(value)}", source);
         }
 
         [EventHandler("vMenu:UpdateServerVehicleBlackout")]
@@ -762,6 +769,7 @@ namespace vMenuServer
             }
 
             VehicleBlackoutEnabled = value;
+            ServerLog.Staff($"Turned vehicle blackout {OnOff(value)}", source);
         }
 
         /// <summary>
@@ -811,6 +819,7 @@ namespace vMenuServer
                     return;
                 }
 
+                ServerLog.Staff("Changed the time", source, details: $"{MathUtil.Clamp(newHours, 0, 23):00}:{MathUtil.Clamp(newMinutes, 0, 59):00}");
                 await SetTimeAsync(newHours, newMinutes);
             }
             catch (Exception ex)
@@ -878,6 +887,8 @@ namespace vMenuServer
                 return;
             }
 
+            ServerLog.Staff(freezeTime ? "Froze the time" : "Unfroze the time", source);
+
             if (frozenBeforeTransition != null)
             {
                 // Applied when the running smooth time transition finishes.
@@ -924,6 +935,7 @@ namespace vMenuServer
             }
 
             kickReason = BanManager.SanitizeReason(kickReason, "You have been kicked from the server.");
+            ServerLog.Staff("Kicked a player", source, targetPlayer, kickReason);
             KickLog($"Player: {source.Name} has kicked: {targetPlayer.Name} for: {kickReason}.");
 
             source.TriggerEvent("vMenu:Notify", $"The target player (<C>{targetPlayer.Name}</C>) has been kicked.");
@@ -964,6 +976,7 @@ namespace vMenuServer
             }
 
             targetPlayer.TriggerEvent("vMenu:KillMe", source.Name);
+            ServerLog.Staff("Killed a player", source, targetPlayer);
         }
 
         /// <summary>
@@ -1031,6 +1044,7 @@ namespace vMenuServer
                 }
 
                 targetPed.Position = sourcePed.Position;
+                ServerLog.Staff("Summoned a player", source, targetPlayer);
                 return;
             }
 
@@ -1077,6 +1091,7 @@ namespace vMenuServer
                 }
 
                 SetPedIntoVehicle(targetPedHandle, sourcePedVehicle, i);
+                ServerLog.Staff("Summoned a player", source, targetPlayer, "Into their vehicle");
                 break;
             }
 
@@ -1138,6 +1153,7 @@ namespace vMenuServer
             }
 
             targetPlayer.TriggerEvent("vMenu:PrivateMessage", source.Handle, message);
+            ServerLog.Message(source, targetPlayer, message);
 
             foreach (string playerHandle in joinedPlayers.ToList())
             {

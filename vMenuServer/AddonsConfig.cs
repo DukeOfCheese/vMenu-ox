@@ -690,6 +690,7 @@ namespace vMenuServer
             saved.Add(location);
             SetResourceKvp(LocationsKvpKey, JsonConvert.SerializeObject(saved));
             savedLocationsCache = saved;
+            ServerLog.Staff("Saved a teleport location", source, details: location.name);
 
             merged.teleports.Add(location);
             TriggerClientEvent("vMenu:UpdateTeleportLocations", JsonConvert.SerializeObject(merged.teleports));

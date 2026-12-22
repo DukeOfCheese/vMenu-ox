@@ -314,6 +314,7 @@ namespace vMenuServer
 
                         AddBan(ban);
                         Log("Ban record created.", LogLevel.info);
+                        ServerLog.Staff(permanent ? "Banned a player permanently" : $"Banned a player until {ban.bannedUntil:yyyy-MM-dd HH:mm}", source, target, ban.banReason);
                         BanLog($"A new ban record has been added. Player: '{ban.playerName}' was banned by " +
                             $"'{ban.bannedBy}' for '{ban.banReason}' until '{ban.bannedUntil}'.");
                         TriggerEvent("vMenu:BanSuccessful", JsonConvert.SerializeObject(ban).ToString());
@@ -419,6 +420,7 @@ namespace vMenuServer
                     {
                         RemoveBan(banRecord);
 
+                        ServerLog.Staff("Unbanned a player", source, details: $"{banRecord.playerName}, banned by {banRecord.bannedBy} for: {banRecord.banReason}");
                         BanLog($"The following ban record has been removed (player unbanned). " +
                             $"[Player: {banRecord.playerName} was banned by {banRecord.bannedBy} for {banRecord.banReason} until {banRecord.bannedUntil}.]");
                         TriggerEvent("vMenu:UnbanSuccessful", JsonConvert.SerializeObject(banRecord).ToString());
@@ -440,8 +442,14 @@ namespace vMenuServer
         /// Someone trying to trigger fake server events? Well, goodbye idiots.
         /// </summary>
         /// <param name="source"></param>
-        public static void BanCheater(Player source)
+        public static void BanCheater(Player source, [System.Runtime.CompilerServices.CallerMemberName] string caller = null)
         {
+            // Logged even when automatic bans are off, at most once per player and action every 10 seconds.
+            if (source != null && !MainServer.RateLimiter.IsLimited(source, "SecurityLog:" + caller, 10000))
+            {
+                ServerLog.Security("Used something without permission", source, $"Action: {caller}");
+            }
+
             var enabled = vMenuShared.ConfigManager.GetSettingsBool(vMenuShared.ConfigManager.Setting.vmenu_auto_ban_cheaters);
             if (enabled)
             {
