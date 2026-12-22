@@ -3,7 +3,7 @@ fx_version 'cerulean'
 games { 'gta5' }
 
 description 'vMenu Fork - github.com/DukeOfCheese/vMenu-ox'
-version '3.1.1'
+version '3.2.0'
 author 'Tom Grobbe (vMenu), Gravxd & DukeOfCheese (vMenu-ox)'
 -- MenuAPI draws the menus on this NUI page.
 ui_page 'index.html'
@@ -42,6 +42,7 @@ server_scripts {
     -- config_server.lua defines Config; locations.lua extends it, so order matters here.
     'config/config_server.lua',
     'config/locations.lua',
+    'config/announcements.lua',
     -- Shared helpers first: the files in server/ use them as they load.
     'server/lib/*.lua',
     'server/*.lua'
