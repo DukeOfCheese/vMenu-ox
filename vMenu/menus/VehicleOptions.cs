@@ -1333,6 +1333,7 @@ namespace vMenuClient.menus
                     if (sliderItem == vehicleEnveffScale)
                     {
                         SetVehicleEnveffScale(veh.Handle, newPosition / 20f);
+                        PaintPreview.Changed();
                     }
                 }
                 else
@@ -1352,11 +1353,39 @@ namespace vMenuClient.menus
 
             VehicleColorsMenu.OnListIndexChange += HandleListIndexChanges;
 
+            // Scrolling previews, Enter keeps, backing out undoes (see PaintPreview).
+            VehicleColorsMenu.OnListItemSelect += KeepListItem;
+            VehicleColorsMenu.OnSliderItemSelect += (_, sliderItem, _, _) =>
+            {
+                if (sliderItem == vehicleEnveffScale && DrivesVehicle())
+                {
+                    PaintPreview.Keep();
+                }
+            };
+
+            void KeepListItem(Menu sender, MenuListItem listItem, int selectedIndex, int itemIndex)
+            {
+                // Also applies the shown color when it wasn't scrolled to, so Enter always gives what is on screen.
+                HandleListIndexChanges(sender, listItem, selectedIndex, selectedIndex, itemIndex);
+                if (DrivesVehicle())
+                {
+                    PaintPreview.Keep();
+                }
+            }
+
+            static bool DrivesVehicle()
+            {
+                var veh = GetVehicle();
+                return veh != null && veh.Exists() && !veh.IsDead && veh.Driver == Game.PlayerPed;
+            }
+
             void HandleListIndexChanges(Menu sender, MenuListItem listItem, int oldIndex, int newIndex, int itemIndex)
             {
                 var veh = GetVehicle();
                 if (veh != null && veh.Exists() && !veh.IsDead && veh.Driver == Game.PlayerPed)
                 {
+                    PaintPreview.Changed();
+
                     // Paint finish lists don't change the colour itself, handle them before the colour index switches below.
                     if (listItem == primaryPaintFinishList || listItem == secondaryPaintFinishList)
                     {
@@ -1513,6 +1542,7 @@ namespace vMenuClient.menus
                     {
                         SetVehicleCustomSecondaryColour(veh.Handle, r, g, b);
                     }
+                    PaintPreview.Keep();
                 }
             }
 
@@ -1547,6 +1577,7 @@ namespace vMenuClient.menus
                     primaryColorsMenu.AddMenuItem(primaryPaintFinishList);
 
                     primaryColorsMenu.OnListIndexChange += HandleListIndexChanges;
+                    primaryColorsMenu.OnListItemSelect += KeepListItem;
                     primaryColorsMenu.OnItemSelect += HandleItemSelect;
                 }
                 else
@@ -1562,6 +1593,7 @@ namespace vMenuClient.menus
                     secondaryColorsMenu.AddMenuItem(secondaryPaintFinishList);
 
                     secondaryColorsMenu.OnListIndexChange += HandleListIndexChanges;
+                    secondaryColorsMenu.OnListItemSelect += KeepListItem;
                     secondaryColorsMenu.OnItemSelect += HandleItemSelect;
                 }
             }
@@ -1577,6 +1609,16 @@ namespace vMenuClient.menus
                 var paintFinish = GetPaintFinishState(GetVehicle(), false) ?? 0;
                 secondaryPaintFinishList.ListIndex = paintFinish < paintFinishes.Count ? paintFinish : 0;
             };
+
+            PaintPreview.Watch(VehicleColorsMenu, customizeColorMenu, primaryColorsMenu, secondaryColorsMenu);
+
+            foreach (var paintMenu in new[] { VehicleColorsMenu, customizeColorMenu, primaryColorsMenu, secondaryColorsMenu })
+            {
+                foreach (var item in paintMenu.GetMenuItems().Where(i => i is MenuListItem || i is MenuSliderItem))
+                {
+                    item.Description = $"{item.Description} ← & → to preview, ~r~enter~s~ to keep it. Going back undoes it.".Trim();
+                }
+            }
 
             customizeColorMenu.OnMenuOpen += (_) =>
             {
@@ -1613,6 +1655,7 @@ namespace vMenuClient.menus
                     if (item == chrome)
                     {
                         SetVehicleColours(veh.Handle, 120, 120); // chrome is index 120
+                        PaintPreview.Keep();
                     }
                 }
                 else
@@ -1621,7 +1664,14 @@ namespace vMenuClient.menus
                 }
             };
 
-            customizeColorMenu.OnListItemSelect += (_, _, index, _) => ChangeVehiclePresetColor(index);
+            customizeColorMenu.OnListItemSelect += (_, _, index, _) =>
+            {
+                ChangeVehiclePresetColor(index);
+                if (DrivesVehicle())
+                {
+                    PaintPreview.Keep();
+                }
+            };
 
             customizeColorMenu.OnListIndexChange += (_, _, _, index, _) => ChangeVehiclePresetColor(index);
 
@@ -1631,6 +1681,7 @@ namespace vMenuClient.menus
                 if (veh != null && veh.Exists() && !veh.IsDead && veh.Driver == Game.PlayerPed)
                 {
                     SetVehicleColourCombination(veh.Handle, index);
+                    PaintPreview.Changed();
                 }
                 else
                 {
