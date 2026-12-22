@@ -315,7 +315,7 @@ namespace vMenuClient.menus
         /// <summary>
         /// Puts a shared outfit on the player's current ped without saving anything.
         /// </summary>
-        private static string ApplySharedOutfit(string json)
+        internal static string ApplySharedOutfit(string json)
         {
             if (!CanDoInteraction("loadoutfit"))
             {
@@ -344,6 +344,31 @@ namespace vMenuClient.menus
                 }
             }
             return string.Empty;
+        }
+
+        /// <summary>
+        /// What the player wears now, in the shared outfit format. Leaves out the head and hair.
+        /// </summary>
+        internal static string GetCurrentOutfitJson()
+        {
+            var ped = Game.PlayerPed.Handle;
+            var outfit = new SharedOutfit
+            {
+                Clothes = new Dictionary<string, SharedOutfitItem>(),
+                Props = new Dictionary<string, SharedOutfitItem>()
+            };
+            for (var component = 1; component < 12; component++)
+            {
+                if (component != 2)
+                {
+                    outfit.Clothes[component.ToString()] = new SharedOutfitItem { Item = GetPedDrawableVariation(ped, component), Texture = GetPedTextureVariation(ped, component) };
+                }
+            }
+            foreach (var prop in new[] { 0, 1, 2, 6, 7 })
+            {
+                outfit.Props[prop.ToString()] = new SharedOutfitItem { Item = GetPedPropIndex(ped, prop), Texture = GetPedPropTextureIndex(ped, prop) };
+            }
+            return JsonConvert.SerializeObject(outfit);
         }
         #endregion
 

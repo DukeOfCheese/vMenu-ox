@@ -50,6 +50,7 @@ namespace vMenuClient
         public static OnlinePlayers OnlinePlayersMenu { get; private set; }
         public static BannedPlayers BannedPlayersMenu { get; private set; }
         public static StaffMenu StaffMenu { get; private set; }
+        public static OutfitPresets OutfitPresetsMenu { get; private set; }
         public static SavedVehicles SavedVehiclesMenu { get; private set; }
         public static PersonalVehicle PersonalVehicleMenu { get; private set; }
         public static VehicleOptions VehicleOptionsMenu { get; private set; }
@@ -820,6 +821,9 @@ namespace vMenuClient
                     Label = "→→→"
                 };
                 AddMenu(PlayerSubmenu, menu2, button2);
+
+                OutfitPresetsMenu = new OutfitPresets();
+                AddMenu(PlayerSubmenu, OutfitPresetsMenu.GetMenu(), new MenuItem("Server Outfits", "Uniforms and other outfits published by the server's staff.") { Label = "→→→" });
             }
 
             var worldSubmenuBtn = new MenuItem("World Related Options", "Open this submenu for world related subcategories.") { Label = "→→→" };
