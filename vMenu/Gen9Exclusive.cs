@@ -23,6 +23,22 @@ namespace vMenuClient
             return drawable >= 0 && IsPedComponentVariationGen9Exclusive(ped, component, drawable);
         }
 
+        /// <summary>
+        /// Whether the player can't use this drawable: it is made for the newer game, or it is EUP clothing they
+        /// have no permission for.
+        /// </summary>
+        internal static bool Blocked(int ped, int component, int drawable)
+        {
+            return Component(ped, component, drawable) || data.EupBaseCounts.IsLocked(ped, component, drawable);
+        }
+
+        internal static string BlockedReason(int ped, int component, int drawable)
+        {
+            return Component(ped, component, drawable)
+                ? "That item only works in the newer version of GTA V."
+                : "You don't have permission to use EUP clothing.";
+        }
+
         internal static bool VehicleMod(int vehicle, int modType, int modIndex)
         {
             if (vehicleModCheckUnavailable || modIndex < 0)
@@ -74,7 +90,7 @@ namespace vMenuClient
         internal static int SkipComponents(MenuListItem item, int ped, int component, int oldIndex, int newIndex)
         {
             var count = item.ItemsCount;
-            if (!Component(ped, component, newIndex))
+            if (!Blocked(ped, component, newIndex))
             {
                 return newIndex;
             }
@@ -84,7 +100,7 @@ namespace vMenuClient
             var step = movedRight ? 1 : -1;
 
             var index = newIndex;
-            for (var i = 0; i < count && Component(ped, component, index); i++)
+            for (var i = 0; i < count && Blocked(ped, component, index); i++)
             {
                 index = (index + step + count) % count;
             }

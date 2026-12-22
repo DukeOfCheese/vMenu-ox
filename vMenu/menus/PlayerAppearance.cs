@@ -553,9 +553,9 @@ namespace vMenuClient.menus
 
                     drawableId--;
 
-                    if (isDrawable && Gen9Exclusive.Component(Game.PlayerPed.Handle, drawablesMenuListItems[item], drawableId))
+                    if (isDrawable && Gen9Exclusive.Blocked(Game.PlayerPed.Handle, drawablesMenuListItems[item], drawableId))
                     {
-                        Notify.Error("That item only works in the newer version of GTA V.");
+                        Notify.Error(Gen9Exclusive.BlockedReason(Game.PlayerPed.Handle, drawablesMenuListItems[item], drawableId));
                         return;
                     }
 
@@ -634,7 +634,7 @@ namespace vMenuClient.menus
                 if (drawablesMenuListItems.ContainsKey(item))
                 {
                     int currentDrawableID = drawablesMenuListItems[item];
-                    bool isValid = IsPedCollectionComponentVariationValid(pedHandle, currentDrawableID, collectionName, newListIndex, 0) && !IsPedCollectionComponentVariationGen9Exclusive(pedHandle, currentDrawableID, collectionName, newListIndex);
+                    bool isValid = IsPedCollectionComponentVariationValid(pedHandle, currentDrawableID, collectionName, newListIndex, 0) && !IsPedCollectionComponentVariationGen9Exclusive(pedHandle, currentDrawableID, collectionName, newListIndex) && !IsEupLocked(pedHandle, currentDrawableID, collectionName, newListIndex);
 
                     if (isValid)
                     {
@@ -653,7 +653,7 @@ namespace vMenuClient.menus
                     }
                     else
                     {
-                        item.Description = $"← & → to select, ~r~enter~s~ to cycle textures. Selection is invalid (broken, Gen9, etc.)";
+                        item.Description = $"← & → to select, ~r~enter~s~ to cycle textures. Selection is invalid (broken, Gen9, needs EUP permission, etc.)";
                     }
                 }
                 else if (propsMenuListItems.ContainsKey(item))
@@ -703,7 +703,7 @@ namespace vMenuClient.menus
                 if (drawablesMenuListItems.ContainsKey(item))
                 {
                     int currentDrawableID = drawablesMenuListItems[item];
-                    bool isValid = IsPedCollectionComponentVariationValid(pedHandle, currentDrawableID, collectionName, listIndex, 0) && !IsPedCollectionComponentVariationGen9Exclusive(pedHandle, currentDrawableID, collectionName, listIndex);
+                    bool isValid = IsPedCollectionComponentVariationValid(pedHandle, currentDrawableID, collectionName, listIndex, 0) && !IsPedCollectionComponentVariationGen9Exclusive(pedHandle, currentDrawableID, collectionName, listIndex) && !IsEupLocked(pedHandle, currentDrawableID, collectionName, listIndex);
 
                     if (!isValid)
                     {
@@ -860,6 +860,10 @@ namespace vMenuClient.menus
             for (int i = collectionsCount - 1; i > -1; i--)
             {
                 string collectionName = i == 0 ? "Base Collection" : GetPedCollectionName(pedHandle, i);
+                if (data.EupBaseCounts.IsCollectionLocked(collectionName))
+                {
+                    continue;
+                }
                 MenuItem collectionItem = new(collectionName, $"Customize your ped using the \"{collectionName}\" collection.")
                 {
                     ItemData = collectionName,
@@ -872,6 +876,15 @@ namespace vMenuClient.menus
             }
 
             pedCollectionsMenu.RefreshIndex();
+        }
+
+        /// <summary>
+        /// The EUP check for a drawable numbered inside its collection.
+        /// </summary>
+        private static bool IsEupLocked(int ped, int component, string collection, int localDrawable)
+        {
+            return !vMenuClient.data.AddonsManager.Eup.allowed
+                && vMenuClient.data.EupBaseCounts.IsLocked(ped, component, GetPedDrawableGlobalIndexFromCollection(ped, component, collection, localDrawable));
         }
 
         private void RefreshCollectionsDrawables(string collectionName)
@@ -903,7 +916,7 @@ namespace vMenuClient.menus
 
                 for (int i = 0; i < totalVariations; i++)
                 {
-                    bool isValid = IsPedCollectionComponentVariationValid(pedHandle, drawable, collectionName, i, 0) && !IsPedCollectionComponentVariationGen9Exclusive(pedHandle, drawable, collectionName, i);
+                    bool isValid = IsPedCollectionComponentVariationValid(pedHandle, drawable, collectionName, i, 0) && !IsPedCollectionComponentVariationGen9Exclusive(pedHandle, drawable, collectionName, i) && !IsEupLocked(pedHandle, drawable, collectionName, i);
 
                     drawableTexturesList.Add($"Drawable #{i + 1}{(!isValid ? " (Invalid)" : "")} (of {totalVariations})");
                 }

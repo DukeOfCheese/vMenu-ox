@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 using CitizenFX.Core;
@@ -7,44 +8,69 @@ using static CitizenFX.Core.Native.API;
 namespace vMenuClient.data
 {
     /// <summary>
-    /// Base-game ped drawable variation counts per (model hash, component index), used to cap
-    /// clothing sliders for players without the EUP permission. Values are captured from a server
-    /// with EUP disabled (see plan Task 7). Unknown models return -1 (caller leaves sliders uncapped).
+    /// Tells EUP clothing apart from base-game clothing for players without the EUP permission. It knows two ways:
+    /// the base-game counts captured with "vmenuserver eupcapture", and the clothing pack (collection) names listed
+    /// in Config.Addons.eup.collections. With neither, nothing is limited.
     /// </summary>
     public static class EupBaseCounts
     {
-        private static readonly Dictionary<uint, Dictionary<int, int>> _base = new Dictionary<uint, Dictionary<int, int>>
+        private static Dictionary<uint, Dictionary<int, int>> baseCounts = new Dictionary<uint, Dictionary<int, int>>();
+        private static HashSet<string> collections = new HashSet<string>();
+
+        internal static void Load(AddonsManager.EupState eup)
         {
+            baseCounts = new Dictionary<uint, Dictionary<int, int>>();
+            foreach (var model in eup.baseCounts ?? new Dictionary<string, Dictionary<int, int>>())
             {
-                (uint)GetHashKey("mp_m_freemode_01"), new Dictionary<int, int>
-                {
-                    // component index -> base drawable count (CAPTURE in Step 2):
-                    // { 1, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 },
-                    // { 7, 0 }, { 8, 0 }, { 9, 0 }, { 10, 0 }, { 11, 0 },
-                }
-            },
+                baseCounts[Game.GenerateHashASCII(model.Key)] = model.Value;
+            }
+            collections = new HashSet<string>(eup.collections ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+
+            if (eup.allowed)
             {
-                (uint)GetHashKey("mp_f_freemode_01"), new Dictionary<int, int>
-                {
-                    // { 1, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 },
-                    // { 7, 0 }, { 8, 0 }, { 9, 0 }, { 10, 0 }, { 11, 0 },
-                }
-            },
-        };
+                return;
+            }
+            if (baseCounts.Count == 0 && collections.Count == 0)
+            {
+                Debug.WriteLine("[vMenu] [Addons] The EUP limit is on, but the server has no clothing counts or EUP collections yet, so nothing is limited. See Config.Addons.eup in config_server.lua.");
+            }
+            else if (baseCounts.Count > 0 && eup.build != GetGameBuildNumber())
+            {
+                Debug.WriteLine($"[vMenu] [Addons] The EUP clothing counts were captured on game build {eup.build}, but this is build {GetGameBuildNumber()}. Run eupcapture again, or newer base-game clothing stays hidden.");
+            }
+        }
 
-        private static readonly HashSet<uint> _warned = new HashSet<uint>();
-
+        /// <summary>
+        /// The number of base-game drawables of this component, or -1 when it isn't known.
+        /// </summary>
         public static int For(uint model, int component)
         {
-            if (_base.TryGetValue(model, out var comps) && comps.TryGetValue(component, out var count))
+            return baseCounts.TryGetValue(model, out var components) && components.TryGetValue(component, out var count) ? count : -1;
+        }
+
+        /// <summary>
+        /// Whether a whole clothing pack is off limits to this player.
+        /// </summary>
+        public static bool IsCollectionLocked(string collection)
+        {
+            return !AddonsManager.Eup.allowed && !string.IsNullOrEmpty(collection) && collections.Contains(collection);
+        }
+
+        /// <summary>
+        /// Whether this drawable is EUP clothing the player isn't allowed to use.
+        /// </summary>
+        public static bool IsLocked(int ped, int component, int drawable)
+        {
+            if (AddonsManager.Eup.allowed || drawable < 0)
             {
-                return count;
+                return false;
             }
-            if (_warned.Add(model))
+            var baseCount = For((uint)GetEntityModel(ped), component);
+            if (baseCount >= 0 && drawable >= baseCount)
             {
-                Debug.WriteLine($"[vMenu] [Addons] No EUP base-count entry for ped model {model} / component {component}; sliders left uncapped (fail-open). Populate EupBaseCounts (see /eupdump) to enable EUP gating.");
+                return true;
             }
-            return -1;
+            return collections.Count > 0 && IsCollectionLocked(GetPedCollectionNameFromDrawable(ped, component, drawable));
         }
     }
 }

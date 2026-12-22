@@ -58,6 +58,8 @@ namespace vMenuServer
         {
             public bool enabled { get; set; }
             public string permission { get; set; }
+            /// <summary>Names of the streamed clothing packs that count as EUP.</summary>
+            public List<string> collections { get; set; }
         }
 
         private class AddonsSection
@@ -156,6 +158,9 @@ namespace vMenuServer
         private class EupState
         {
             public bool allowed = true;
+            public Dictionary<string, Dictionary<int, int>> baseCounts;
+            public int build;
+            public List<string> collections;
         }
 
         /// <summary>Whitelisted models this player may NOT use. Only names, never the ACEs.</summary>
@@ -543,6 +548,13 @@ namespace vMenuServer
             var eup = addons.eup;
             payload.eup.allowed = eup == null || !eup.enabled
                 || IsPlayerAceAllowed(player.Handle, string.IsNullOrWhiteSpace(eup.permission) ? "vMenu.PlayerAppearance.EUP" : eup.permission);
+            if (!payload.eup.allowed)
+            {
+                var captured = GetEupCounts();
+                payload.eup.baseCounts = captured?.models;
+                payload.eup.build = captured?.build ?? 0;
+                payload.eup.collections = eup.collections;
+            }
 
             var whitelist = config.modelWhitelist ?? new ModelWhitelistSection();
             payload.restricted = new RestrictedModels
@@ -571,6 +583,80 @@ namespace vMenuServer
         {
             var label = string.IsNullOrWhiteSpace(entry.label) ? entry.spawn : entry.label;
             return label.Length > 64 ? label.Substring(0, 64) : label;
+        }
+        #endregion
+
+        #region EUP clothing counts
+        private const string EupCountsKvpKey = "vmenu_eup_base_counts";
+        private static readonly string[] EupModels = { "mp_m_freemode_01", "mp_f_freemode_01" };
+
+        private class EupCounts
+        {
+            public int build;
+            public Dictionary<string, Dictionary<int, int>> models;
+        }
+
+        private static EupCounts eupCounts = null;
+        private static bool eupCountsRead = false;
+        // The one player whose answer is accepted, set by the restricted vmenuserver command.
+        private static string eupCaptureFrom = null;
+
+        private static EupCounts GetEupCounts()
+        {
+            if (!eupCountsRead)
+            {
+                eupCountsRead = true;
+                try
+                {
+                    eupCounts = JsonConvert.DeserializeObject<EupCounts>(GetResourceKvpString(EupCountsKvpKey) ?? "");
+                }
+                catch (Exception ex)
+                {
+                    DebugLog.Log($"[Addons] Could not read the saved EUP clothing counts: {ex.Message}", DebugLog.LogLevel.error);
+                }
+            }
+            return eupCounts;
+        }
+
+        /// <summary>
+        /// Asks a player's game to count the clothing. Meant to be run while no EUP is installed.
+        /// </summary>
+        internal static void StartEupCapture(Player player)
+        {
+            eupCaptureFrom = player.Handle;
+            player.TriggerEvent("vMenu:EupCapture:Start");
+        }
+
+        [EventHandler("vMenu:EupCapture:Result")]
+        internal void SaveEupCapture([FromSource] Player player, string json, int build)
+        {
+            if (player == null || player.Handle != eupCaptureFrom || json == null || json.Length > 4096)
+            {
+                return;
+            }
+            eupCaptureFrom = null;
+
+            Dictionary<string, Dictionary<int, int>> models;
+            try
+            {
+                models = JsonConvert.DeserializeObject<Dictionary<string, Dictionary<int, int>>>(json);
+            }
+            catch
+            {
+                models = null;
+            }
+            if (models == null || models.Count != EupModels.Length
+                || !EupModels.All(m => models.TryGetValue(m, out var c) && c != null && c.Count == 12 && c.All(x => x.Key >= 0 && x.Key < 12 && x.Value > 0 && x.Value < 100000)))
+            {
+                Debug.WriteLine("^1[vMenu] [ERROR]^7 The clothing counts that came back were not usable, nothing was saved.");
+                return;
+            }
+
+            eupCounts = new EupCounts { build = build, models = models };
+            eupCountsRead = true;
+            SetResourceKvp(EupCountsKvpKey, JsonConvert.SerializeObject(eupCounts));
+            Debug.WriteLine($"^2[vMenu] [SUCCESS]^7 Saved the clothing counts of game build {build}. You can start your EUP again; the limit applies to players who join from now on.");
+            player.TriggerEvent("vMenu:Notify", "~g~The clothing counts for the EUP limit have been saved.");
         }
         #endregion
 

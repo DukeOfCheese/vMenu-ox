@@ -440,6 +440,18 @@ namespace vMenuServer
                             Debug.WriteLine("[vMenu] Not enough arguments, syntax: ^5vmenuserver ban <id|name> <server id|username> <reason>^7.");
                         }
                     }
+                    else if (args[0].ToString().ToLower() == "eupcapture")
+                    {
+                        var captureId = source > 0 ? source.ToString() : args.Count > 1 ? args[1].ToString() : "";
+                        var capturePlayer = GetPlayerFromServerId(captureId);
+                        if (capturePlayer == null)
+                        {
+                            Debug.WriteLine("[vMenu] That player is not online. Use: ^5vmenuserver eupcapture <server id>^7 while someone is on the server and no EUP is running.");
+                            return;
+                        }
+                        AddonsConfig.StartEupCapture(capturePlayer);
+                        Debug.WriteLine($"[vMenu] Counting the clothing in {capturePlayer.Name}'s game...");
+                    }
                     else if (args[0].ToString().ToLower() == "help")
                     {
                         Debug.WriteLine("Available commands:");
@@ -447,6 +459,7 @@ namespace vMenuServer
                         Debug.WriteLine("(server console only): vmenuserver unban <uuid>");
                         Debug.WriteLine("vmenuserver weather <new weather type | dynamic <true | false>>");
                         Debug.WriteLine("vmenuserver time <freeze|<hour> <minute>>");
+                        Debug.WriteLine("vmenuserver eupcapture <server id> (saves the base-game clothing counts for the EUP limit, run it once WITHOUT any EUP running)");
                         Debug.WriteLine("vmenuserver migrate (This copies all banned players in the bans.json file to the new ban system in vMenu v3.3.0, you only need to do this once)");
                     }
                     else if (args[0].ToString().ToLower() == "migrate" && source < 1)

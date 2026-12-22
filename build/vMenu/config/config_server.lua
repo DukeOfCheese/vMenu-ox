@@ -81,11 +81,20 @@ Config = {
         },
 
         eup = {
-            -- NOTE: EUP slider gating only takes effect once vMenu/data/EupBaseCounts.cs is
-            -- populated with this server's base-game drawable counts (capture via the /eupdump
-            -- procedure in the plan). Until then it fails OPEN (full ranges shown to everyone).
-            enabled    = true,                 -- false => no EUP slider gating at all
-            permission = 'vMenu.PlayerAppearance.EUP', -- single ACE for the extended clothing ranges
+            -- Hides EUP clothing from players without the permission below. vMenu has to know which
+            -- clothing is EUP, so set up one of these (or both). Until then nothing is hidden.
+            --
+            --   1. Counting (for EUP that adds to or replaces the base-game clothing):
+            --      stop every EUP / clothing resource, restart the server, join, and run
+            --      "vmenuserver eupcapture <your server id>" in the server console. Then start your EUP
+            --      again. Repeat this when you change the server's game build.
+            --   2. By name (for addon clothing packs): list the packs in `collections`. The names are
+            --      the ones shown in Player Appearance > Collections.
+            enabled     = true,                 -- false => never hide EUP clothing
+            permission  = 'vMenu.PlayerAppearance.EUP', -- single ACE for all EUP clothing
+            collections = {
+                -- 'my_police_pack',
+            },
         },
     },
 

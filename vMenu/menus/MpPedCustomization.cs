@@ -224,7 +224,7 @@ namespace vMenuClient.menus
                 }
                 var drawable = entry.Value.Item;
                 var texture = entry.Value.Texture;
-                if (Gen9Exclusive.Component(ped, component, drawable))
+                if (Gen9Exclusive.Blocked(ped, component, drawable))
                 {
                     continue;
                 }
@@ -1636,9 +1636,10 @@ namespace vMenuClient.menus
                         return;
                     }
 
-                    if (Gen9Exclusive.Component(Game.PlayerPed.Handle, realIndex > 0 ? realIndex + 2 : realIndex + 1, drawableId))
+                    var typedComponent = realIndex > 0 ? realIndex + 2 : realIndex + 1;
+                    if (Gen9Exclusive.Blocked(Game.PlayerPed.Handle, typedComponent, drawableId))
                     {
-                        Notify.Error("That item only works in the newer version of GTA V.");
+                        Notify.Error(Gen9Exclusive.BlockedReason(Game.PlayerPed.Handle, typedComponent, drawableId));
                         return;
                     }
 
@@ -3508,7 +3509,7 @@ namespace vMenuClient.menus
             ClearPedFacialDecorations(Game.PlayerPed.Handle);
             currentCharacter.PedAppearance.HairOverlay = new KeyValuePair<string, string>("", "");
 
-            if (newHairIndex >= GetNumberOfPedDrawableVariations(Game.PlayerPed.Handle, 2) || Gen9Exclusive.Component(Game.PlayerPed.Handle, 2, newHairIndex))
+            if (newHairIndex >= GetNumberOfPedDrawableVariations(Game.PlayerPed.Handle, 2) || Gen9Exclusive.Blocked(Game.PlayerPed.Handle, 2, newHairIndex))
             {
                 SetPedComponentVariation(Game.PlayerPed.Handle, 2, 0, 0, 0);
                 currentCharacter.PedAppearance.hairStyle = 0;

@@ -46,6 +46,12 @@ namespace vMenuClient.data
         {
             // Default true => "no restriction" (also used when EUP gating is disabled server-side).
             public bool allowed = true;
+            /// <summary>Base-game drawable counts per freemode model and component, only sent when not allowed.</summary>
+            public Dictionary<string, Dictionary<int, int>> baseCounts;
+            /// <summary>The game build the counts were captured on.</summary>
+            public int build;
+            /// <summary>Clothing packs that count as EUP, only sent when not allowed.</summary>
+            public List<string> collections;
         }
 
         public class RestrictedModels
@@ -122,6 +128,7 @@ namespace vMenuClient.data
                 Teleports = payload.locations.teleports ?? new List<TeleportLocation>();
                 Blips = payload.locations.blips ?? new List<LocationBlip>();
                 Eup = payload.eup ?? new EupState();
+                EupBaseCounts.Load(Eup);
                 restrictedVehicles = Hashes(payload.restricted?.vehicles);
                 restrictedPeds = Hashes(payload.restricted?.peds);
                 restrictedWeapons = Hashes(payload.restricted?.weapons);
