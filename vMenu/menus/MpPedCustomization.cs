@@ -224,6 +224,10 @@ namespace vMenuClient.menus
                 }
                 var drawable = entry.Value.Item;
                 var texture = entry.Value.Texture;
+                if (Gen9Exclusive.Component(ped, component, drawable))
+                {
+                    continue;
+                }
                 if (drawable < 0 || drawable >= maxDrawables || texture < 0 || texture >= GetNumberOfPedTextureVariations(ped, component, drawable))
                 {
                     continue;
@@ -1386,6 +1390,7 @@ namespace vMenuClient.menus
             {
                 if (itemIndex == 0) // hair style
                 {
+                    newSelectionIndex = Gen9Exclusive.SkipComponents(listItem, Game.PlayerPed.Handle, 2, oldSelectionIndex, newSelectionIndex);
                     ChangePlayerHair(newSelectionIndex);
                 }
                 else if (itemIndex is 1 or 2) // hair colors
@@ -1610,7 +1615,12 @@ namespace vMenuClient.menus
             #endregion
 
             #region clothes
-            clothesMenu.OnListIndexChange += (_menu, listItem, oldSelectionIndex, newSelectionIndex, realIndex) => ChangeClothingListItem(realIndex, newSelectionIndex, listItem);
+            clothesMenu.OnListIndexChange += (_menu, listItem, oldSelectionIndex, newSelectionIndex, realIndex) =>
+            {
+                var componentIndex = realIndex > 0 ? realIndex + 2 : realIndex + 1;
+                newSelectionIndex = Gen9Exclusive.SkipComponents(listItem, Game.PlayerPed.Handle, componentIndex, oldSelectionIndex, newSelectionIndex);
+                ChangeClothingListItem(realIndex, newSelectionIndex, listItem);
+            };
 
             clothesMenu.OnListItemSelect += async (sender, listItem, listIndex, realIndex) =>
             {
@@ -1623,6 +1633,12 @@ namespace vMenuClient.menus
                     if (string.IsNullOrEmpty(userInput) || !int.TryParse(userInput, out int drawableId) || drawableId < 0 || drawableId >= listItem.ItemsCount)
                     {
                         Notify.Error("Invalid input");
+                        return;
+                    }
+
+                    if (Gen9Exclusive.Component(Game.PlayerPed.Handle, realIndex > 0 ? realIndex + 2 : realIndex + 1, drawableId))
+                    {
+                        Notify.Error("That item only works in the newer version of GTA V.");
                         return;
                     }
 
@@ -3492,7 +3508,7 @@ namespace vMenuClient.menus
             ClearPedFacialDecorations(Game.PlayerPed.Handle);
             currentCharacter.PedAppearance.HairOverlay = new KeyValuePair<string, string>("", "");
 
-            if (newHairIndex >= GetNumberOfPedDrawableVariations(Game.PlayerPed.Handle, 2))
+            if (newHairIndex >= GetNumberOfPedDrawableVariations(Game.PlayerPed.Handle, 2) || Gen9Exclusive.Component(Game.PlayerPed.Handle, 2, newHairIndex))
             {
                 SetPedComponentVariation(Game.PlayerPed.Handle, 2, 0, 0, 0);
                 currentCharacter.PedAppearance.hairStyle = 0;

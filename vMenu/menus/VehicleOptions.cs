@@ -2902,6 +2902,21 @@ namespace vMenuClient.menus
         #endregion
 
         /// <summary>
+        /// What a mod menu list row changes: the mod type, and the mod index behind each list entry (-1 is stock).
+        /// </summary>
+        private sealed class VehicleModList
+        {
+            public int ModType { get; }
+            public List<int> ModIndexes { get; }
+
+            public VehicleModList(int modType, List<int> modIndexes)
+            {
+                ModType = modType;
+                ModIndexes = modIndexes;
+            }
+        }
+
+        /// <summary>
         /// Refreshes the mods page. The selectedIndex allows you to go straight to a specific index after refreshing the menu.
         /// This is used because when the wheel type is changed, the menu is refreshed to update the available wheels list.
         /// </summary>
@@ -2949,18 +2964,27 @@ namespace vMenuClient.menus
                     // Create a list to all available upgrades for this modtype.
                     var modlist = new List<string>();
 
+                    // Leave out upgrades made for the newer game, this one won't fit them.
+                    var modIndexes = Gen9Exclusive.FittableMods(veh.Handle, (int)mod.ModType, mod.ModCount);
+                    if (modIndexes.Count == 1)
+                    {
+                        continue;
+                    }
+
                     // Get the current item index ({current}/{max upgrades})
-                    var currentItem = $"[1/{mod.ModCount + 1}]";
+                    var currentItem = $"[1/{modIndexes.Count}]";
 
                     // Add the stock value for this mod.
                     var name = $"Stock {typeName} {currentItem}";
                     modlist.Add(name);
 
                     // Loop through all available upgrades for this specific mod type.
-                    for (var x = 0; x < mod.ModCount; x++)
+                    for (var i = 1; i < modIndexes.Count; i++)
                     {
+                        var x = modIndexes[i];
+
                         // Create the item index.
-                        currentItem = $"[{2 + x}/{mod.ModCount + 1}]";
+                        currentItem = $"[{1 + i}/{modIndexes.Count}]";
 
                         // Create the name (again, converting to proper case), then add the name.
                         name = mod.GetLocalizedModName(x) != "" ? $"{ToProperString(mod.GetLocalizedModName(x))} {currentItem}" : $"{typeName} #{x} {currentItem}";
@@ -2968,7 +2992,7 @@ namespace vMenuClient.menus
                     }
 
                     // Create the MenuListItem for this mod type.
-                    var currIndex = GetVehicleMod(veh.Handle, (int)mod.ModType) + 1;
+                    var currIndex = Math.Max(0, modIndexes.IndexOf(GetVehicleMod(veh.Handle, (int)mod.ModType)));
                     var modTypeListItem = new MenuListItem(
                         typeName,
                         modlist,
@@ -2976,7 +3000,7 @@ namespace vMenuClient.menus
                         $"Choose a ~y~{typeName}~s~ upgrade, it will be automatically applied to your vehicle."
                     )
                     {
-                        ItemData = (int)mod.ModType
+                        ItemData = new VehicleModList((int)mod.ModType, modIndexes)
                     };
 
                     // Add the list item to the menu.
@@ -3120,12 +3144,12 @@ namespace vMenuClient.menus
 
                     #region handle the dynamic (vehicle-specific) mods
                     // If the affected list is actually a "dynamically" generated list, continue. If it was one of the manual options, go to else.
-                    if (item2.ItemData is int modType)
+                    if (item2.ItemData is VehicleModList modList)
                     {
-                        var selectedUpgrade = item2.ListIndex - 1;
+                        var selectedUpgrade = modList.ModIndexes[item2.ListIndex];
                         var customWheels = GetVehicleModVariation(veh.Handle, 23);
 
-                        SetVehicleMod(veh.Handle, modType, selectedUpgrade, customWheels);
+                        SetVehicleMod(veh.Handle, modList.ModType, selectedUpgrade, customWheels);
                     }
                     #endregion
                     // If it was not one of the lists above, then it was one of the manual lists/options selected, 

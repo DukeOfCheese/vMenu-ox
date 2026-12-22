@@ -1804,7 +1804,9 @@ namespace vMenuClient
                     {
                         if (vehicle != null && vehicle.Exists())
                         {
-                            SetVehicleMod(vehicle.Handle, mod.Key, mod.Value, vehicleInfo.customWheels);
+                            // An upgrade made for the newer game can't be fitted here, so use stock instead.
+                            var modIndex = Gen9Exclusive.VehicleMod(vehicle.Handle, mod.Key, mod.Value) ? -1 : mod.Value;
+                            SetVehicleMod(vehicle.Handle, mod.Key, modIndex, vehicleInfo.customWheels);
                         }
                     });
                 }

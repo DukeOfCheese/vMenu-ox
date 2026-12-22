@@ -525,7 +525,14 @@ namespace vMenuClient.menus
 
             #region ped drawable list changes
             // Manage list changes.
-            pedCustomizationMenu.OnListIndexChange += (sender, item, oldListIndex, newListIndex, itemIndex) => ChangeListItem(item, newListIndex);
+            pedCustomizationMenu.OnListIndexChange += (sender, item, oldListIndex, newListIndex, itemIndex) =>
+            {
+                if (drawablesMenuListItems.TryGetValue(item, out var component))
+                {
+                    newListIndex = Gen9Exclusive.SkipComponents(item, Game.PlayerPed.Handle, component, oldListIndex, newListIndex);
+                }
+                ChangeListItem(item, newListIndex);
+            };
 
             // Manage list selections.
             pedCustomizationMenu.OnListItemSelect += async (sender, item, listIndex, itemIndex) =>
@@ -545,6 +552,12 @@ namespace vMenuClient.menus
                     }
 
                     drawableId--;
+
+                    if (isDrawable && Gen9Exclusive.Component(Game.PlayerPed.Handle, drawablesMenuListItems[item], drawableId))
+                    {
+                        Notify.Error("That item only works in the newer version of GTA V.");
+                        return;
+                    }
 
                     item.ListIndex = drawableId;
 
