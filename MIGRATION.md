@@ -23,7 +23,7 @@ For what changed and why, see [REVIEW.md](REVIEW.md).
 
 ### 2. Get the 3.1.0 files
 
-- **Server owners:** download `vMenu.zip` for 3.1.0 from the [releases page](https://github.com/DukeOfCheese/vMenu-ox/releases/).
+- **Server owners:** download `vMenu-ox.3.1.0.zip` from the [releases page](https://github.com/DukeOfCheese/vMenu-ox/releases/).
 - **Maintainers building it yourself:** the compiled DLLs aren't in the repository, so build them on Windows with Visual Studio 2022:
   ```
   "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" vMenu.sln -t:restore
@@ -59,7 +59,7 @@ Start from the **new** files and copy your settings into them. Don't copy your o
 
 | File | What to do |
 |---|---|
-| `config/permissions.cfg` | Copy your `add_ace` / `add_principal` lines and changed `setr` values into the new file. **Or** keep yours and add the new lines listed in [New settings](#new-settings-to-add-to-your-permissionscfg). The sample `add_principal` lines in the default file are now commented out; they were never meant for your server. |
+| `config/permissions.cfg` | Copy your `add_ace` / `add_principal` lines and changed `setr` values into the new file. **Or** keep yours and add the new lines listed in [New settings](#new-settings-to-add-to-your-permissionscfg). The sample `add_principal` lines in the default file are now commented out; they were never meant for your server. The default `vmenu_menu_toggle_key` is now `F1` instead of `M`; players who already have a saved key binding keep it. |
 | `config/config_server.lua` | Copy your `Config.Addons` (vehicles, weapons, peds, engineSounds, eup) and `Config.Extras` into the new file. The new keys `ModelWhitelist`, `Addons.tattoos` and `Addons.extraBlendableFaces` are optional and empty by default. |
 | `config/locations.lua` | Unchanged. You can copy your old file back. |
 | `config/config_client.lua` | Copy your `Config.Notify` and command settings into the new file. The only change is a guard against empty messages. |
@@ -208,7 +208,7 @@ end)
 
 | # | Check | Expected |
 |---|---|---|
-| 4 | Open the menu (M or your key) and browse a few submenus | Menus draw normally, with the usual banner; arrows, Enter and Backspace work |
+| 4 | Open the menu (F1 or your key) and browse a few submenus | Menus draw normally, with the usual banner; arrows, Enter and Backspace work |
 | 5 | `setr vmenu_theme "custom"`, then reconnect | Dark theme with the custom header image. Set it back if you don't want it. |
 | 6 | Hotkeys: Space in a searchable list; Space in Banned Players; Delete in Saved Vehicles → unavailable vehicles; Space in Vehicle Options → Mod Menu | Filter prompt; ban filter; delete; all doors toggle |
 | 7 | Any ox_lib input (e.g. spawn vehicle by name) with the menu open | The dialog appears on top and takes keyboard focus |

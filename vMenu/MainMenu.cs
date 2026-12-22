@@ -39,7 +39,7 @@ namespace vMenuClient
         /// </summary>
         private static bool menuTreeCreated = false;
 
-        public static string MenuToggleKey { get; private set; } = "M"; // M by default
+        public static string MenuToggleKey { get; private set; } = "F1"; // F1 by default
         public static string NoClipKey { get; private set; } = "F2"; // F2 by default 
         public static Menu Menu { get; private set; }
         public static Menu PlayerSubmenu { get; private set; }
@@ -175,7 +175,7 @@ namespace vMenuClient
             }
             else
             {
-                MenuToggleKey = "M";
+                MenuToggleKey = "F1";
             }
             MenuController.EnableMenuToggleKey = false; // vMenu registers its own toggle key below
             RegisterKeyMapping($"vMenu:{KeyMappingID}:NoClip", "vMenu NoClip Toggle Button", "keyboard", NoClipKey);
