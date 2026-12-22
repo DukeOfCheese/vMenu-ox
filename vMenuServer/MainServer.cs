@@ -1340,6 +1340,39 @@ namespace vMenuServer
             }
         }
         
+        /// <summary>
+        /// Staff Menu: re-reads everyone's permissions after the server owner changed them.
+        /// </summary>
+        [EventHandler("vMenu:Staff:RefreshPermissions")]
+        internal async void RefreshPermissions([FromSource] Player source)
+        {
+            try
+            {
+                if (!StaffMenu.IsStaffAllowed(source, PermissionsManager.Permission.SMRefreshPermissions) || RateLimiter.IsLimited(source, "RefreshPermissions", 10000))
+                {
+                    return;
+                }
+
+                ServerLog.Staff("Refreshed everyone's permissions", source);
+                foreach (var handle in joinedPlayers.ToList())
+                {
+                    var player = GetPlayerFromServerId(handle);
+                    if (player != null)
+                    {
+                        PermissionsManager.SetPermissionsForPlayer(player);
+                        CachePlayerNotifyFlags(player);
+                        // Spread out, each player costs hundreds of permission lookups.
+                        await Delay(50);
+                    }
+                }
+                source.TriggerEvent("vMenu:Notify", "~g~Everyone's permissions have been refreshed.");
+            }
+            catch (Exception ex)
+            {
+                Log($"RefreshPermissions failed: {ex.Message}", LogLevel.error);
+            }
+        }
+
         [EventHandler("playerJoining")]
         internal void OnPlayerJoining([FromSource] Player sourcePlayer)
         {

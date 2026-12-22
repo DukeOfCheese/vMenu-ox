@@ -19,6 +19,26 @@ namespace vMenuShared
             DontBanMe,
             NoClip,
             Staff,
+            Freecam,
+            #endregion
+
+            // Staff Menu
+            #region staff menu
+            SMMenu,
+            SMAll,
+            SMAnnounce,
+            SMFreeze,
+            SMClearVehicles,
+            SMRefreshPermissions,
+            SMManagePresets,
+            #endregion
+
+            // Prop Sets
+            #region prop sets
+            PSMenu,
+            PSAll,
+            PSPlace,
+            PSSpawnSets,
             #endregion
 
             // Online Players
@@ -196,6 +216,7 @@ namespace vMenuShared
             WOSetWeather,
             WORemoveClouds,
             WORandomizeClouds,
+            WOSchedule,
             #endregion
 
             // Weapon Options
@@ -527,6 +548,13 @@ namespace vMenuShared
             Permission.OPUnban,
             Permission.OPIdentifiers,
             Permission.OPViewBannedPlayers,
+            Permission.SMMenu,
+            Permission.SMAll,
+            Permission.SMAnnounce,
+            Permission.SMFreeze,
+            Permission.SMClearVehicles,
+            Permission.SMRefreshPermissions,
+            Permission.SMManagePresets,
         };
 #endif
 
@@ -714,6 +742,12 @@ namespace vMenuShared
                     break;
                 case "WL":
                     prefix += "WeaponLoadouts";
+                    break;
+                case "SM":
+                    prefix += "StaffMenu";
+                    break;
+                case "PS":
+                    prefix += "PropSets";
                     break;
                 case "MS":
                     prefix += "MiscSettings";

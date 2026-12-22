@@ -49,6 +49,7 @@ namespace vMenuClient
         public static PlayerOptions PlayerOptionsMenu { get; private set; }
         public static OnlinePlayers OnlinePlayersMenu { get; private set; }
         public static BannedPlayers BannedPlayersMenu { get; private set; }
+        public static StaffMenu StaffMenu { get; private set; }
         public static SavedVehicles SavedVehiclesMenu { get; private set; }
         public static PersonalVehicle PersonalVehicleMenu { get; private set; }
         public static VehicleOptions VehicleOptionsMenu { get; private set; }
@@ -727,6 +728,13 @@ namespace vMenuClient
                         menu.RefreshIndex();
                     }
                 };
+            }
+
+            // Add the staff menu.
+            if (IsAllowed(Permission.SMMenu))
+            {
+                StaffMenu = new StaffMenu();
+                AddMenu(Menu, StaffMenu.GetMenu(), new MenuItem("Staff Menu", "Announcements, freezing players and cleaning up the server.") { Label = "→→→" });
             }
 
             var playerSubmenuBtn = new MenuItem("Player Related Options", "Open this submenu for player related subcategories.") { Label = "→→→" };
