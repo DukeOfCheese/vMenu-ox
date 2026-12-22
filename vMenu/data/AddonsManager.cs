@@ -73,6 +73,7 @@ namespace vMenuClient.data
             [JsonProperty("locations")]    public Locations         locations    { get; set; }
             [JsonProperty("eup")]          public EupState          eup          { get; set; }
             [JsonProperty("restricted")]   public RestrictedModels  restricted   { get; set; }
+            [JsonProperty("weatherSchedules")] public List<string> weatherSchedules { get; set; }
         }
 
         // Whitelisted base-game models this player may not use (Config.ModelWhitelist), as model hashes.
@@ -112,6 +113,8 @@ namespace vMenuClient.data
         public static List<TeleportLocation> Teleports { get; private set; } = new List<TeleportLocation>();
         public static List<LocationBlip> Blips { get; private set; } = new List<LocationBlip>();
         public static EupState Eup { get; private set; } = new EupState();
+        /// <summary>Names of the server's weather schedules, empty when this player may not start one.</summary>
+        public static List<string> WeatherSchedules { get; private set; } = new List<string>();
 
         public static void Load(string json)
         {
@@ -129,6 +132,7 @@ namespace vMenuClient.data
                 Blips = payload.locations.blips ?? new List<LocationBlip>();
                 Eup = payload.eup ?? new EupState();
                 EupBaseCounts.Load(Eup);
+                WeatherSchedules = payload.weatherSchedules ?? new List<string>();
                 restrictedVehicles = Hashes(payload.restricted?.vehicles);
                 restrictedPeds = Hashes(payload.restricted?.peds);
                 restrictedWeapons = Hashes(payload.restricted?.weapons);
@@ -152,6 +156,7 @@ namespace vMenuClient.data
             Teleports = new List<TeleportLocation>();
             Blips = new List<LocationBlip>();
             Eup = new EupState();
+            WeatherSchedules = new List<string>();
             restrictedVehicles = new HashSet<uint>();
             restrictedPeds = new HashSet<uint>();
             restrictedWeapons = new HashSet<uint>();

@@ -71,6 +71,25 @@ namespace vMenuClient.menus
             {
                 menu.AddMenuItem(dynamicWeatherEnabled);
             }
+            var scheduleNames = new List<string> { "Off" };
+            scheduleNames.AddRange(data.AddonsManager.WeatherSchedules);
+            var schedule = new MenuListItem("Weather Schedule", scheduleNames, 0, "Play a list of weather changes set up by the server owner, again and again. Press ~r~enter~s~ to start the selected one, or select Off to stop. Changing the weather yourself also stops it.");
+            if (IsAllowed(Permission.WOSchedule) && scheduleNames.Count > 1)
+            {
+                menu.AddMenuItem(schedule);
+                menu.OnMenuOpen += (_) =>
+                {
+                    var running = GetSettingsString(Setting.vmenu_weather_schedule) ?? "";
+                    schedule.ListIndex = System.Math.Max(0, scheduleNames.FindIndex(1, n => string.Equals(n, running, System.StringComparison.OrdinalIgnoreCase)));
+                };
+                menu.OnListItemSelect += (sender, item, selectedIndex, itemIndex) =>
+                {
+                    if (item == schedule)
+                    {
+                        BaseScript.TriggerServerEvent("vMenu:SetWeatherSchedule", selectedIndex == 0 ? "" : scheduleNames[selectedIndex]);
+                    }
+                };
+            }
             if (IsAllowed(Permission.WOBlackout))
             {
                 menu.AddMenuItem(blackout);

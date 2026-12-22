@@ -57,7 +57,7 @@ namespace vMenuServer
         }
     }
 
-    public class MainServer : BaseScript
+    public partial class MainServer : BaseScript
     {
         #region vars
         // Debug shows more information when doing certain things. Leave it off to improve performance!
@@ -223,6 +223,7 @@ namespace vMenuServer
                 if (GetSettingsBool(Setting.vmenu_enable_weather_sync))
                 {
                     Tick += WeatherLoop;
+                    Tick += WeatherScheduleLoop;
                 }
 
                 if (GetSettingsBool(Setting.vmenu_enable_time_sync))
@@ -641,6 +642,12 @@ namespace vMenuServer
             {
                 await Delay(DynamicWeatherMinutes * 60000);
 
+                // It may have been turned off (or a schedule started) during that wait.
+                if (!DynamicWeatherEnabled)
+                {
+                    return;
+                }
+
                 if (GetSettingsBool(Setting.vmenu_enable_weather_sync))
                 {
                     // Manage dynamic weather changes.
@@ -741,7 +748,19 @@ namespace vMenuServer
 
         private static string OnOff(bool value) => value ? "on" : "off";
 
+        /// <summary>
+        /// Weather chosen by a person. Choosing other weather, or dynamic weather, ends a running schedule.
+        /// </summary>
         private void ApplyWeather(string newWeather, bool blackoutNew, bool dynamicWeatherNew, bool enableSnow)
+        {
+            if (newWeather != CurrentWeather || dynamicWeatherNew != DynamicWeatherEnabled)
+            {
+                StopWeatherSchedule(false);
+            }
+            SetWeather(newWeather, blackoutNew, dynamicWeatherNew, enableSnow);
+        }
+
+        private void SetWeather(string newWeather, bool blackoutNew, bool dynamicWeatherNew, bool enableSnow)
         {
             // Automatically enable snow effects whenever one of the snow weather types is selected.
             if (newWeather is "XMAS" or "SNOWLIGHT" or "SNOW" or "BLIZZARD")

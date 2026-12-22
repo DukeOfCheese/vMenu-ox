@@ -43,6 +43,7 @@ server_scripts {
     'config/config_server.lua',
     'config/locations.lua',
     'config/announcements.lua',
+    'config/weather_schedules.lua',
     -- Shared helpers first: the files in server/ use them as they load.
     'server/lib/*.lua',
     'server/*.lua'

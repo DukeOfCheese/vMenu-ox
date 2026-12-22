@@ -105,6 +105,20 @@ namespace vMenuServer
             public AddonsSection addons { get; set; }
             public Dictionary<string, Dictionary<int, string>> extras { get; set; }
             public LocationsSection locations { get; set; }
+            public List<WeatherSchedule> weatherSchedules { get; set; }
+        }
+
+        /// <summary>Already checked by server/lib/weatherSchedules.lua.</summary>
+        internal class WeatherSchedule
+        {
+            public string name { get; set; }
+            public List<WeatherStep> steps { get; set; }
+        }
+
+        internal class WeatherStep
+        {
+            public string weather { get; set; }
+            public int minutes { get; set; }
         }
         #endregion
 
@@ -153,6 +167,8 @@ namespace vMenuServer
             public Locations locations = new Locations();
             public EupState eup = new EupState();
             public RestrictedModels restricted = new RestrictedModels();
+            /// <summary>Names only, and only for players who may start one.</summary>
+            public List<string> weatherSchedules = new List<string>();
         }
 
         private class EupState
@@ -174,6 +190,9 @@ namespace vMenuServer
 
         private static LuaConfig config = new LuaConfig();
         private static bool configLoaded = false;
+
+        internal static bool IsConfigLoaded => configLoaded;
+        internal static List<WeatherSchedule> WeatherSchedules => config.weatherSchedules ?? new List<WeatherSchedule>();
 
         /// <summary>
         /// Players who asked for their addons before the Lua config had been handed over. The client
@@ -554,6 +573,11 @@ namespace vMenuServer
                 payload.eup.baseCounts = captured?.models;
                 payload.eup.build = captured?.build ?? 0;
                 payload.eup.collections = eup.collections;
+            }
+
+            if (IsAllowed(Permission.WOSchedule, player))
+            {
+                payload.weatherSchedules = WeatherSchedules.Select(s => s.name).ToList();
             }
 
             var whitelist = config.modelWhitelist ?? new ModelWhitelistSection();

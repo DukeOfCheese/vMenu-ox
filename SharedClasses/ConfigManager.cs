@@ -67,6 +67,7 @@ namespace vMenuShared
             vmenu_enable_dynamic_weather,
             vmenu_dynamic_weather_timer,
             vmenu_current_weather,
+            vmenu_weather_schedule,
             vmenu_blackout_enabled,
             vmenu_vehicle_blackout_enabled,
             vmenu_blackout_affect_vehicles,

@@ -1,4 +1,4 @@
--- Hands the Lua-authored configuration (config/config_server.lua, config/locations.lua) to the
+-- Hands the Lua-authored configuration (the files in config/) to the
 -- C# server script. C# owns everything else: ACE evaluation, the KVP-backed runtime teleport
 -- locations, and building the per-player payload. Nothing here decides who gets what.
 
@@ -34,6 +34,8 @@ local resourceName = GetCurrentResourceName()
 
 local function sendConfig()
     local cfg = Config or {}
+    local schedules, problems = WeatherSchedules.parse(cfg.WeatherSchedules)
+    for _, problem in ipairs(problems) do lib.print.warn(problem) end
     -- Sections with nothing configured are left out rather than sent as {}: json.encode writes an empty
     -- Lua table as [], which the C# side can't read as an object. `version` keeps the root non-empty.
     local payload = json.encode({
@@ -42,6 +44,7 @@ local function sendConfig()
         modelWhitelist = pruneEmpty(cfg.ModelWhitelist),
         extras         = pruneEmpty(stringifyKeys(cfg.Extras)),
         locations      = pruneEmpty(cfg.Locations),
+        weatherSchedules = #schedules > 0 and schedules or nil,
     })
     -- An export rather than an event: C# event handlers also accept events sent by clients, and
     -- this payload decides which ACE each addon is gated behind.
