@@ -1,182 +1,290 @@
-# vMenu-OX 
+# vMenu-ox
 
-Many thanks to @Gravxd for the original repository and to-do list which will be continued in this repository as his has since been archived
+A fork of [vMenu](https://github.com/TomGrobbe/vMenu), the FiveM server menu by Tom Grobbe (Vespura), built to work with [ox_lib](https://github.com/overextended/ox_lib). It keeps vMenu's features and permissions and adds ox_lib dialogs and notifications, Lua configuration, per-item addon permissions, share codes and hooks for your own resources.
 
---------
+It is kept in sync by hand with vMenu Legacy (currently v3.9.2) and runs on FiveM Legacy.
 
-This is a fork of vMenu designed to integrate with [ox_lib](https://github.com/overextended/ox_lib/releases/latest) you will require it for this to work.
+[Download](https://github.com/DukeOfCheese/vMenu-ox/releases/latest) · [Upgrade guide](MIGRATION.md) · [Support Discord](https://discord.atlasdevops.com)
 
-This fork introduces some new exports that work with ox_lib for better UI features and to make the menu more convenient/easier to use for players.
+![ox_lib colour picker in vMenu-ox](https://github.com/user-attachments/assets/a83d965e-05f0-4125-9e9c-65d7f03c0fd0)
 
-Here's an example where we can move away from 3 separate input popups for rgb number values and to ox_lib's native inputDialog where the user can easily select a custom colour and visually see what they're choosing.
+## Contents
 
-![Medal_ErnwOZVBn9](https://github.com/user-attachments/assets/a83d965e-05f0-4125-9e9c-65d7f03c0fd0)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Upgrade](#upgrade)
+- [Features](#features)
+- [Configuration](#configuration)
+- [Permissions](#permissions)
+- [Share codes](#share-codes)
+- [Keys and commands](#keys-and-commands)
+- [Developer integrations](#developer-integrations)
+- [Building](#building)
+- [Support](#support)
+- [Credits and license](#credits-and-license)
 
----
+## Requirements
 
-### Download & Install
-Click [here](https://github.com/DukeOfCheese/vMenu-ox/releases/) to go to the releases page and download `vMenu.zip` - this will be your fivem resource folder.
+| Resource | Needed for |
+| --- | --- |
+| [ox_lib](https://github.com/overextended/ox_lib/releases/latest) | Everything. vMenu-ox won't start without it. |
+| [oxmysql](https://github.com/overextended/oxmysql/releases) | [Share codes](#share-codes) only. |
 
---------
+Use an up-to-date FXServer artifact, because the menus are drawn as an NUI page.
 
-### Support/Issues with my Fork
-Support for this repository going forward can be found below!
-[Atlas Development](https://discord.atlasdevops.com)
+## Install
 
-# Fork Features/Changes
+1. Download `vMenu-ox.<version>.zip` from the [latest release](https://github.com/DukeOfCheese/vMenu-ox/releases/latest). Don't use GitHub's "Source code" downloads: they don't contain the compiled DLLs.
+2. Extract the `vMenu` folder into your server's `resources` folder. **The folder must be named exactly `vMenu`.**
+3. Edit `config/permissions.cfg`: set the options you want and give your staff group its permissions.
+4. Add this to your `server.cfg`, in this order:
 
-### October 2026 update
+   ```cfg
+   ensure ox_lib
+   ensure oxmysql   # only if you use share codes
+   exec @vMenu/config/permissions.cfg
+   ensure vMenu
+   ```
 
-A full review: security fixes, performance work, and an up-to-date sync with TomGrobbe's legacy vMenu (v3.9.2), plus fixes from vMenu Enhanced that apply to this codebase. See [REVIEW.md](REVIEW.md) for the complete security and performance tables, new settings, and the in-game checklist. Highlights:
+5. Restart the server, join, and press **F1**.
 
-- **Security**
-  - Clients can no longer reach the internal ban or config handlers. The Lua bridge now calls C# exports.
-  - Server permission checks match the client's.
-  - Share codes are rebuilt and checked before use.
-  - Rate limits on actions against other players.
-- **MenuAPI 4.0.1** menus drawn in NUI. `setr vmenu_theme "custom"` gives a dark theme.
-- **New content and options**
-  - Vehicles, peds and the newspaper weapon up to the mp2026_01 DLC.
-  - Tattoos and badges up to 2026, hair tattoos, and server-defined tattoos (`Config.Addons.tattoos`).
-  - Extra blendable faces (`Config.Addons.extraBlendableFaces`) with per-parent skin selection.
-  - Paint finish, custom headlight / tyre smoke / underglow RGB.
-  - Default radio override toggle, `vMenu:DV`, Ctrl+Enter to type a clothing ID.
-- **`Config.ModelWhitelist`** locks base-game vehicles, peds and weapons behind their own ACE (`vMenu.<Menu>.WhitelistedModels.<model>`).
-- **Upgrading from 3.0.x:** follow [MIGRATION.md](MIGRATION.md) for the step-by-step upgrade and the checks to run afterwards. If you use the share codes, run the `ALTER TABLE` statements at the top of `database.sql` once.
+`permissions.cfg` has to run before vMenu starts, or its settings won't apply.
 
-### Core/UI
+The [`dev-latest`](https://github.com/DukeOfCheese/vMenu-ox/releases/tag/dev-latest) prerelease is a beta build of the `dev` branch. Don't use it on a live server.
 
-- Input Dialog Replace
-  - Replaces the base game user input and replaces with ox_lib input dialog for easier use such as copy/pasting spawncodes etc.
-  - Adds ox_lib input slider for predefined values to prevent issues on inputs
-- User Confirmations
-  - Important actions like weather/time changes have user confirmation buttons preventing unwanted mishaps with a misclick.
+## Upgrade
 
-## Code Share System
-For code sharing to function, you will require [oxmysql](https://github.com/overextended/oxmysql/releases)<br>
-If you have oxmysql, you can enable the outfit/vehicle sharing systems in the `permissions.cfg`
+Coming from 3.0.x, follow [MIGRATION.md](MIGRATION.md). In short: back up, **replace the whole folder** instead of copying over it, and copy your settings into the new config files. Don't restore an old `server/integrations.lua`.
 
-This is a custom sharing system I designed for vMenu to follow similar behaviour i've seen in some clothing creators on economy servers.
-This allows for super easy & simple sharing MP ped configurations between players.
+Players' saved vehicles, peds, characters and loadouts carry over, and so do bans.
 
-Players create unique codes for a saved MP Ped and can give that code out where others can then load said outfit keeping their unique characteristics like hair, tattoos etc but getting clothing & prop options allowing super easy sharing!
+Coming from 3.0.0, also move the contents of `addons.json`, `extras.json` and `locations.json` into the Lua config files. The JSON files are no longer read.
 
-This has since been added to vehicles and weapon loadouts.
+## Features
 
-Each code system is toggleable via a convar in the permissions.cfg meaning you can enable some and disable others
+These are the additions on top of vMenu.
 
-_Say goodbye to huge spreadsheets with different numbers and say hello to simple one code input for your roleplay servers!_
+**Interface**
+- ox_lib input dialogs, sliders and colour pickers instead of the game's text prompt, so you can paste spawn names and pick colours visually.
+- Confirmation dialogs for important actions, such as weather and time changes.
+- ox_lib notifications that you can restyle in `config/config_client.lua`.
+- Search in the long lists: vehicles, weapons, peds, saved vehicles, loadouts, scenarios and timecycles.
+- Optional dark theme.
+
+**Vehicles**
+- Live handling editor and engine sound swapping.
+- Hex colour picker for paint, paint finish, and custom RGB headlights, tyre smoke and underglow.
+- Bulletproof tyres, named vehicle extras, default radio station.
+- Spawn cooldown, and a cooldown on opening and closing all doors that stops the flying car exploit.
+
+**Weapons**
+- Attachments shown as checkboxes, so you can see what's fitted. Clashing attachments untick each other.
+- Live weapon stat editing (limited options).
+- Addon weapons with their own attachment menus.
+
+**Characters**
+- Tattoos and badges up to 2026, hair tattoos, and your own tattoo packs.
+- Extra parent faces, with a separate skin choice for each parent.
+- Left Ctrl + Enter on a clothing item to type its ID.
+
+**Players and moderation**
+- Overhead names built in Lua, with an optional crew tag for ranks or departments.
+- A rate limit on actions aimed at other players (kick, kill, summon, spectate, private messages and so on).
+- Permissions checked on the server as well as in the menu.
+
+**World and development tools**
+- Blackouts that leave vehicle lights on, smooth time changes, and one setting to turn off NPCs.
+- Night and thermal vision with keybinds.
+- Copy coordinates as `vector4`, copy a vehicle's model hash, and entities that freeze when you spawn them.
+
+## Configuration
+
+| File | What's in it |
+| --- | --- |
+| `config/permissions.cfg` | Settings (convars) and permissions |
+| `config/config_server.lua` | Addon vehicles, weapons, peds, engine sounds, tattoos and faces; the model whitelist; vehicle extras names |
+| `config/locations.lua` | Teleport locations and map blips |
+| `config/config_client.lua` | Notification style and share-code commands |
+
+### Common settings
+
+Every setting is explained in `permissions.cfg`. These are the ones people change most:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `vmenu_menu_toggle_key` | `F1` | Default key to open the menu |
+| `vmenu_noclip_toggle_key` | `F2` | Default noclip key |
+| `vmenu_theme` | `default` | `custom` turns on the dark theme |
+| `vmenu_menu_staff_only` | `false` | Limits the menu to players with `vMenu.Staff` |
+| `vmenu_enable_menu_search` | `true` | Search in long lists |
+| `vmenu_using_custom_notify` | `true` | Use ox_lib notifications |
+| `vmenu_vehicle_spawner_cooldown` | `1000` | Time between vehicle spawns, in milliseconds |
+| `vmenu_online_players_action_limit` | `8` | Actions against other players allowed per time window (`0` = no limit) |
+| `vmenu_blackout_affect_vehicles` | `false` | Whether blackouts also turn off vehicle lights |
+| `vmenu_disable_ai` | `false` | Turns off NPCs |
+
+The two keys are only defaults. FiveM saves each player's binding, so changing the setting doesn't affect players who already have one. They can change it in GTA's settings under Key Bindings → FiveM.
 
 ### Addons
 
-All configuration is authored in Lua. `config/config_server.lua` holds addon vehicles, weapons (with their components), peds, engine sounds and named vehicle extras; `config/locations.lua` holds teleport locations and map blips. The old `addons.json`, `extras.json` and `locations.json` files are gone.
+List your addon content in `config/config_server.lua`:
 
-Addons load directly into the existing lists and show up in the menu like a base game asset -- an allowed weapon under Weapons > Rifles, an allowed vehicle under its vehicle class, an allowed ped under its category. There is no separate "Addons" section.
-
-**Every addon derives its own ACE permission**, evaluated server-side before the item is sent, so a player who is not permitted never learns it exists:
-
-| Kind | ACE |
-| --- | --- |
-| Weapons | `vMenu.WeaponOptions.<spawn>` |
-| Vehicles | `vMenu.VehicleSpawner.<spawn>` |
-| Peds | `vMenu.PlayerAppearance.<spawn>` |
-| Engine sounds | `vMenu.VehicleOptions.<spawn>` |
-| EUP | `vMenu.PlayerAppearance.EUP` |
-
-Set `permission = '...'` on an entry to override its ACE. ACEs are hierarchical, so `add_ace group.admin "vMenu.WeaponOptions" allow` grants every weapon at once instead of one line per item.
-
-Note that addon items are gated **only** by their own ACE -- the blanket `...All` permissions cover base game content only, since the default permissions.cfg grants those to everyone and per-item control would otherwise be meaningless.
-
-Custom weapons also support component menus; components inherit the permission of the weapon they belong to.
-
-Teleport locations players save in-game are stored in server KVP and merged with the authored list in `config/locations.lua`, so saving in-game still works and never rewrites your config.
-
-### Vehicle
-
-- Colour Selector
-  - Gives users a hex selector for custom colour setting within vehicle options (primary/secondary)
-- New Permissions
-  - Bulletproof Tires `vMenu.VehicleOptions.BulletproofTires` (default: denied)
-- Fixed getting disarmed (weapon taken away) when locking/unlocking personal vehicles
-- Implemented cooldown between usage of close all doors to patch exploit to make cars float/fly
-- Configurable cooldown when spawning vehicles to prevent players from spam spawning vehicles
-  - `setr vmenu_vehicle_spawner_cooldown 1000`
-- Added handling menu to be able to read and write handling live to vehicles
-- Added engine sound menu to edit the sound of the vehicle from vMenu
-
-### Weapons
-
-- Changed component buttons to checkboxes to reveal which components are equipped or not at a glance
-  - Also updates so that clashing components update each other --> when Extended Clip is selected, Default Clip unselects
-- Added live weapon statistics editing (LIMITED OPTIONS CURRENTLY)
-
-### Weather
-
-- Added convar `vmenu_blackout_affect_vehicles` (default: false) so that vehicle headlights/police lightbars continue to operate during blackouts
-
-### Misc
-
-- Keybinds for Thermal & Night Vision Modes
-  - This is locked to users that have the permissions assigned to them.
-- Patched vulnerability on weather events that could easily be exploited - thanks to [this pull](https://github.com/TomGrobbe/vMenu/pull/430/) that isn't merged as of 7th Jan 25.
-- Disable AI with ease, with a simple convar in your permissions.cfg - `set vmenu_disable_ai true` (false by default)
-
-### Devtools
-
-- Auto freeze entites created with the entity spawner menu (to avoid them falling through map automatically on contact)
-- Copy Coordinates Button (vector4)
-- Copy Vehicle Model Hash
-
-# Developer Integrations
-
-Below is information related to exposed events/functions you can use in your resources to integrate your server better with vMenu.
-In the FiveM resource, head to the `client` & `server` folders and you will see files labelled `integrations`.
-
-Here you will find any events/exports for use and you can implement your server specific needs.
-
-**Example Client Event:**
 ```lua
----@class logAction
----@field action string
----@field data table
-AddEventHandler("vMenu:Integrations:Action", function(action, data)
-    if action == "infinitefuel" then
-        ---@class data table
-        ---@field enabled boolean
-        lib.print.debug("Infinite Fuel: " .. tostring(data.enabled))
-    elseif action == "licenseplate" then
-        ---@class data table
-        ---@field handle integer
-        ---@field plate string
-        lib.print.debug("License Plate Updated: " .. data.handle .. " - " .. data.plate)
-        --[[
-            Example Usage:
-            if doesTextContainBlacklistedWord(plate) then
-                SetVehicleNumberPlateText(handle, "PLATE")
-                TriggerServerEvent("banplayer")
-            end
-        --]]
-    elseif action == "noclip" then
-        ---@class data table
-        ---@field enabled boolean
-        lib.print.debug("NoClip: " .. tostring(data.enabled)) 
-    end
-end)
+Addons = {
+    vehicles = {
+        { spawn = 'redeye', label = 'Red Eye' },
+    },
+    weapons = {
+        {
+            spawn = 'weapon_mk18md1',
+            label = 'MK18MD1',
+            components = {
+                { spawn = 'COMPONENT_AT_SCOPE_MK18MD', label = 'Scope' },
+            },
+        },
+    },
+    peds = {
+        { spawn = 'wick2', label = 'Wick', category = 'male' },
+    },
+}
 ```
 
-We also built a handy export for developers to block simple actions like spawning vehicles in restricted areas (jail, whilst dead etc)
+Addons appear in the normal menus next to the base-game content: a vehicle under its class, a weapon under its type, a ped under its category.
+
+Players can also save teleport locations in game. The server stores those separately and never changes `locations.lua`.
+
+## Permissions
+
+vMenu-ox uses vMenu's ACE permissions, listed in `config/permissions.cfg`. The [vMenu documentation](https://docs.vespura.com/vmenu/) explains the basics.
+
+### Addon permissions
+
+Every addon vehicle, weapon, ped and engine sound has its own permission. The server checks it before sending the item, so players who aren't allowed an addon never see it.
+
+| Addon | Permission |
+| --- | --- |
+| Vehicle | `vMenu.VehicleSpawner.<spawn>` |
+| Weapon and its attachments | `vMenu.WeaponOptions.<spawn>` |
+| Ped | `vMenu.PlayerAppearance.<spawn>` |
+| Engine sound | `vMenu.VehicleOptions.<spawn>` |
+
+```cfg
+add_ace group.police "vMenu.VehicleSpawner.redeye" allow   # one addon
+add_ace group.admin "vMenu.WeaponOptions" allow            # every weapon, addons included
+```
+
+- The `.All` permissions (such as `vMenu.VehicleSpawner.All`) **don't** include addons. The default file gives those to everyone.
+- To use a different permission for an addon, set `permission = '...'` on its entry.
+- Addon tattoos and faces have no permission of their own. Anyone who can use MP Ped Customization sees them.
+- The `eup` option, meant to limit addon clothing to `vMenu.PlayerAppearance.EUP`, has no effect in the release builds yet. It needs your server's base clothing counts filled in in `vMenu/data/EupBaseCounts.cs` and a rebuild.
+
+### Locking base-game models
+
+Add a model to `Config.ModelWhitelist` in `config/config_server.lua` to lock it behind its own permission:
+
+| Kind | Permission |
+| --- | --- |
+| Vehicle | `vMenu.VehicleSpawner.WhitelistedModels.<model>` |
+| Ped | `vMenu.PlayerAppearance.WhitelistedModels.<model>` |
+| Weapon | `vMenu.WeaponOptions.WhitelistedModels.<name without weapon_>` |
+
+This applies inside vMenu only. Other resources can still spawn these models.
+
+## Share codes
+
+Players can turn a saved outfit, vehicle or weapon loadout into a short code that others can load. With outfits, the person loading the code keeps their own face, hair and tattoos and only gets the clothes and props.
+
+To set it up:
+
+1. Install and start oxmysql.
+2. Run `database.sql` on your database. If you're upgrading, also run the `ALTER TABLE` lines at the top of that file once.
+3. Turn on the types you want in `permissions.cfg`:
+
+   ```cfg
+   setr vmenu_outfit_codes true
+   setr vmenu_vehicle_codes true
+   setr vmenu_loadout_codes true
+   ```
+
+Codes are checked when loaded, so a loadout code can't give a player a weapon they aren't allowed. Each Discord account can create 25 codes of each type per day. Codes are numbered in order and anyone can load them, so don't treat them as private.
+
+## Keys and commands
+
+| Key or command | What it does |
+| --- | --- |
+| **F1** | Opens or closes the menu |
+| **F2** | Toggles noclip |
+| `vMenu:DV` | Deletes the vehicle you're driving, or the empty one in front of you |
+| `/loadoutfitfromcode <code>` | Wears an outfit from a share code. Off by default. |
+| `/loadloadoutfromcode <code>` | Equips a loadout from a share code. Off by default. |
+
+Turn on or rename the two share-code commands in `config/config_client.lua`. Night and thermal vision have no default key; players can set one in GTA's key binding settings.
+
+## Developer integrations
+
+Put your own code in `client/integrations.lua` and `server/integrations.lua`.
+
+### Block an action
+
+vMenu calls `canDoInteraction` before certain actions. Return `false` to stop one:
 
 ```lua
----@field type string
-exports("canDoInteraction", function(action)
-    if action == "spawnvehicle" then
-      if exports.core.isJailed() then return false end -- would block the user from spawning vehicles in jail.
+VMenuBridge.export("canDoInteraction", function(action)
+    if action == "spawnvehicle" and LocalPlayer.state.isDead then
+        return false
     end
     return true
 end)
 ```
 
-Overhead player names (Misc Settings → Show Player Names) are built by `buildOverheadName` in `server/integrations.lua`. Besides the name and colour it can return a crew tag, handy for ranks or departments. The tag only shows while a player has player names turned on, and changes reach everyone within about 5 seconds.
+Actions: `spawnvehicle`, `spawnweapon`, `spawnloadout`, `refillammo`, `loadoutfit`, `noclip`, `nightvision`, `thermalvision`, `playernames`, `playerblips`.
+
+### React to an action
+
+This client event fires when a player uses certain options:
+
+```lua
+AddEventHandler("vMenu:Integrations:Action", function(action, data)
+    if action == "noclip" then
+        print("Noclip: " .. tostring(data.enabled))
+    end
+end)
+```
+
+| Action | Data |
+| --- | --- |
+| `infinitefuel`, `noclip`, `playernames`, `playerblips` | `enabled` (boolean) |
+| `licenseplate` | `handle` (integer), `plate` (string) |
+
+### Vehicle exports (client)
+
+Handy for radial menus. They follow the player's vMenu permissions, and the player is told if something isn't allowed.
+
+| Export | Returns |
+| --- | --- |
+| `SetCurrentPersonalVehicle()` | The vehicle's name, or `nil` if nothing happened |
+| `LockPersonal()` | `"locked"`, `"unlocked"` or `nil` |
+| `TogglePersonalEngine()` | `"on"`, `"off"` or `nil` |
+| `HasPersonalVehicle()` | `true` or `false` |
+| `GetPersonalVehicle()` | The vehicle's network ID, or `0` |
+| `RollVehicleWindows(which, up)` | `true` or `false`. `which` is `"front"` or `"rear"`; `up` is `true` to roll them up. |
+
+```lua
+local state = exports.vMenu:LockPersonal()
+```
+
+### Ban exports (server)
+
+```lua
+exports.vMenu:TempBanPlayer(adminId, targetId, hours, reason)
+exports.vMenu:PermBanPlayer(adminId, targetId, reason)
+```
+
+vMenu checks the admin's own ban permission. If you call these from a network event, always pass the real `source` as `adminId`, never an ID sent by the client.
+
+### Overhead names
+
+`buildOverheadName` in `server/integrations.lua` decides what appears above players when Misc Settings → Show Player Names is on. Changes reach everyone within about 5 seconds.
 
 ```lua
 local function buildOverheadName(id)
@@ -188,46 +296,31 @@ local function buildOverheadName(id)
 end
 ```
 
-### To-Do / Suggested Ideas
-- [x] Alphabetically sort weapons in categories
-- [x] Implement ids into notifications to cleanup / stop duplicate spammy notifications
-- [x] ~~Sync Time/Weather into GlobalStates~~ Add export for time / weather
-- [x] Add new event for ban manager so that developers can easily integrate their own anticheat/banning functions for event exploiters
-- [x] Ratelimit on close all/open all doors (exploit to make cars fly)
-- [x] Configurable vehicle spawn cooldown
-- [x] ~~Take weapon spawning functionality out of c# and add export for LUA so that devs can easily integrate ox_inventory~~
-- [x] Export to add weapons + attachments into vmenu categories without them having to rebuild [REMOVE ADDON WEAPON SUBMENU / CODE] (maybe this gets extended to peds/vehicles?)
-- [x] Add a export before weapon/vehicle spawning/teleports such as isRestrained() so developers can easily block actions and add their own cuff/death scripts etc
-- [x] ~~Separate branch (maybe?) for outfit/weapon/vehicle code system~~ Planned to go ahead in main fork and add dependency of oxmysql as most servers use it. Maybe ill just do a resource check so if the resource isnt installed the buttons just error and say plugin not installed or smth?
-- [x] Update weapon attachment right button if it is equipped (checkmark)
-- [x] Copy Coords Button (devtools)
-- [x] Ability to save BP tires on vehicles? (would need to perm check on re-apply)
-- [x] Add an event that is triggered when infinite fuel is enabled so developers can easily integrate with scripts other than FRFUEL
-- [x] Modify weapon stats (both on weapon spawn and dynamically)
-- [x] Ability to create weapon loadout codes
-- [x] ~~Update Voice Chat menu to use pma-voice instead~~ Removing vMenu integrated voice chat
-- [x] Searchable menus (incl. convar to enable / disable)
-- [x] Convert show player names to LUA function to allow for easier developer integration
-- [x] Fix non-custom notifications
-- [x] Incorporate engine / ~~siren~~ sound modification to VO
-- [x] Allow live handling editing for vehicles
-- [ ] Add in vMenu Discord webhook logs
+## Building
 
---------
+You need Windows and Visual Studio 2022. From a Developer Command Prompt in the repository folder:
 
-### Below is the information for the source project, all credit to the creation goes to Vespura, thank you to him for making an easy to use open source project for everyone. If you have an issue with a feature of this work or the ox_lib/dev integrations of `THIS FORK`, please use my discord as they will not be able to provide support for you. In accordance to the license, this is released as a fork with proper credit as well as a link to the original repository.
+```
+msbuild vMenu.sln -restore -p:Configuration=Release
+```
 
---------
+The finished resource is `build/vMenu`. The Lua, SQL and NUI files in there are part of the source, and only the DLLs are left out of the repository.
 
-# vMenu (Original)
-vMenu is a server-side menu for FiveM servers created by Vespura - find the original repository [here](https://github.com/TomGrobbe/vMenu)
+- Change settings in `vMenuServer/config/permissions.cfg`. The build copies it over `build/vMenu/config/permissions.cfg`.
+- Don't use `Regex` or C# `dynamic` in the client project. FiveM's client can't run them, and the CI build fails if it finds either.
 
---------
+GitHub Actions builds every push. A push to `dev` updates the beta build, and pushing a tag that matches the version in `fxmanifest.lua` publishes a release.
 
-### Original Repository License
-Tom Grobbe - https://www.vespura.com/
-Copyright © 2017-2025
+## Support
 
-You can use and edit this code to your liking as long as you don't ever claim it to be your code and always provide proper credit.
-You're **not** allowed to sell vMenu or any code you take from it.
-If you want to release your version of vMenu, you have to link the original GitHub repo or release it via a Forked repo.
+Ask on the [Atlas Development Discord](https://discord.atlasdevops.com). Please don't take problems with this fork to the original vMenu's author.
+
+Include your vMenu-ox version, your game build, and any errors from the F8 and server consoles.
+
+## Credits and license
+
+- **Tom Grobbe (Vespura)** created [vMenu](https://github.com/TomGrobbe/vMenu).
+- **Gravxd** started this fork.
+- **DukeOfCheese** maintains it.
+
+Copyright © 2017-2025 Tom Grobbe, [vespura.com](https://www.vespura.com/). You can use and edit this code as long as you give proper credit and never claim it as your own. You may **not** sell vMenu or any code taken from it. If you release your own version, link the original repository or release it as a fork. See [LICENSE.md](LICENSE.md).
